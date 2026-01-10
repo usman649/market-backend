@@ -1,0 +1,14 @@
+{
+  "result": "",
+  "error": {
+    "products": [
+      {
+        "product": [
+          "This field is required."
+        ]
+      },
+      {}
+    ]
+  },
+  "ok": false
+}

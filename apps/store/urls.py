@@ -1,0 +1,40 @@
+from django.urls import path
+from rest_framework import routers
+from .views import ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct
+
+router = routers.DefaultRouter()
+
+urlpatterns = [
+    # path('store/', StoreViewSet.as_view({'get': 'list'}), name='store-list'),
+    # path('store/all/', StoreViewSet.as_view({'get': 'get_all_store'})),
+    # path('store/<int:pk>/', StoreViewSet.as_view({'get': 'retrieve'})),
+    # path('store/location/', StoreViewSet.as_view({'get': 'get_stores_nearby'})),
+    path('category/', CategoryViewSet.as_view({'get': 'get_all_categories'})),
+    path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),
+    # path('store/products/location/', ProductViewSet.as_view({'get': 'get_products_nearby'})),
+    path('store/products/discount/', ProductViewSet.as_view({'get': 'get_discount_product'})),
+    path('store/products/popular/', ProductViewSet.as_view({'get': 'get_popular_products'})),
+    path('store/products/<int:pk>/', ProductViewSet.as_view({'get': 'retrieve'})),
+    path('store/products/same_products/<int:pk>/', ProductViewSet.as_view({'get': 'get_same_product'})),
+    path('store/products/feature/', ProductViewSet.as_view({'post': 'featured_add_or_update'}), name='featured-add'),
+    path('store/products/feature-list/', ProductViewSet.as_view({'get': 'get_featured_products'}), name='featured-list'),
+    path('store/products/check/', ProductViewSet.as_view({'post': 'check_products_availability'})),
+    path('store/products/most-viewed/', ProductViewSet.as_view({'get': 'most_viewed_products'})),
+
+    path('store/products/filter/', ProductViewSet.as_view({'post': 'filter_'}), name='product-filter-list'),
+    path('store/products/chace_name/', ProductViewSet.as_view({'get': "filter_products_name"})),
+    path('store/check_promo_code/', CheckPromoCodeView.as_view({'post': 'check_promo_code'})),
+    path('store/comment/', ProductViewSet.as_view({'post': 'create_comment'}), name='create_comment'),
+    path('store/comments/<int:pk>/', ProductViewSet.as_view({'get': 'get_comments'})),
+
+    path('store/order/', OrderViewSet.as_view({'post': 'create'}), name='order-create'),
+    path('store/order/canceled/<int:pk>/', OrderViewSet.as_view({'get': 'canceled'}), name='order-canceled'),
+    path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'}),name='order-list' ),
+    path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'}), name='order-last'),
+    path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
+    path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
+
+    path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
+]
+
+urlpatterns += router.urls
