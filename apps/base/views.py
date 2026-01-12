@@ -80,12 +80,10 @@ class BaseViewSet(ViewSet):
     )
     def get_statistics(self, request):
         product_count = Product.objects.count()
-        stores_count = Store.objects.count()
         orders_count = Order.objects.count()
         return Response({
             'result': {
                 'product_count': product_count,
-                'stores_count': stores_count,
                 'orders_count': orders_count
             }
             , 'ok': True}, status=status.HTTP_200_OK)

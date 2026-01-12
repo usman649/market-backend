@@ -2,7 +2,7 @@ import re
 from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password
-from django.core.validators import ValidationError
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from utils.generate_otp import generate_otp_code
 from utils.send_notifications import send_sms
@@ -51,9 +51,9 @@ def _generate_otp(user_id: int, expires_at=1, reset=False):
 
 def _send_otp(phone_number, otp_code: int, type: bool):
     if not type:
-        message = "Store.uz saytiga ro‘yxatdan o‘tish uchun tasdiqlash kodi: {}".format(otp_code)
+        message = "MBGstore.uz saytiga ro‘yxatdan o‘tish uchun tasdiqlash kodi: {}".format(otp_code)
     else:
-        message = "Store.uz saytida parolni tiklash uchun tasdiqlash kodi: {}".format(otp_code)
+        message = "MBGstore.uz saytida parolni tiklash uchun tasdiqlash kodi: {}".format(otp_code)
     return send_sms(message=message, phone_number=phone_number)
 
 
