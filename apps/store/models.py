@@ -36,41 +36,6 @@ PAYMENT_METHOD_CHOICES = (
 )
 
 
-# class Store(SoftDelete):
-#     legal_name = models.CharField(max_length=100)
-#     brand_name = models.CharField(max_length=100)
-#     description = models.CharField(max_length=500)
-#     logo = models.ImageField(upload_to="store")
-#     customers_count = models.IntegerField(default=0)
-#     around_the_clock = models.BooleanField(default=False)
-#     free_shipping_distance = models.FloatField(default=0)
-#     store_location_name = models.CharField(max_length=100)
-#     latitude = models.FloatField()
-#     longitude = models.FloatField()
-#     working_time = models.CharField(max_length=250)
-#     rating = models.FloatField(default=5)
-#     rating_count = models.IntegerField(default=1)
-#     view_count = models.IntegerField(default=0)
-#     telegram_id = models.CharField(max_length=30, default=0)
-
-#     def save(self, *args, **kwargs):
-#         self.legal_name = self.legal_name.upper() if self.legal_name else None
-#         self.brand_name = self.brand_name.upper() if self.brand_name else None
-#         super().save(*args, **kwargs)
-
-#     def __str__(self):
-#         return self.legal_name
-
-#     class Meta:
-#         verbose_name = "Store"
-#         verbose_name_plural = "Stores"
-
-#     def deleted(self):
-#         super().deleted()
-#         for product in self.product_set.filter(deleted_at__isnull=True):
-#             product.deleted()
-
-
 class Category(SoftDelete):
     name = models.CharField(max_length=100)
     icon = models.ImageField(upload_to="icon")
@@ -129,7 +94,6 @@ class BasicProduct(SoftDelete):
 
 
 class Product(SoftDelete):
-    # store = models.ForeignKey(Store, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="products_categories")
     product = models.ForeignKey(BasicProduct, on_delete=models.CASCADE, related_name="basic_products")
     name = models.CharField(max_length=150, null=True, blank=True)
@@ -164,10 +128,6 @@ class Product(SoftDelete):
             self.discount_price = self.price
         super().save(*args, **kwargs)
 
-    # def clean(self):
-    #     super().clean()
-        # if not self.product.is_verified:
-            # self.add_error(None, f"Hey! The product '{self.product.name}' hasn’t been verified yet. Please verify it first.")
 
     class Meta:
         verbose_name = "Product"
@@ -210,7 +170,6 @@ class ProductCommentAnswer(SoftDelete):
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        # self.name = self.comment_answers.product.store.brand_name
         super().save(*args, **kwargs)
 
 

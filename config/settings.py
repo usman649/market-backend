@@ -124,7 +124,7 @@ DATABASES = {
     }
     # 'default': {
     #     'ENGINE': 'django.db.backends.postgresql',
-    #     'NAME': 'mbg_store',
+    #     'NAME': 'store',
     #     'USER': 'doadmin',
     #     'PASSWORD': 'AVNS_R19n7uUKv-zAGGs7nXN',
     #     'HOST': 'dev-do-user-11936477-0.c.db.ondigitalocean.com',
@@ -177,7 +177,7 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR.parent / 'store-media'
+MEDIA_ROOT = BASE_DIR / 'store-media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
@@ -198,7 +198,7 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': REFRESH_TOKEN_LIFETIME,
 }
 TELEGRAM_BOT_TOKEN = "6778721432:AAFDnAqvOlJNqY5t9MBUJ6pXcpE0PRm-Jys"
-TELEGRAM_CHANNEL_ID = "-1002126509053"
+TELEGRAM_CHANNEL_ID = "-10021265090532"
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHANNEL_ID}&text="
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -223,7 +223,7 @@ SWAGGER_SETTINGS = {
 # if DEBUG is True:
     # AWS_ACCESS_KEY_ID = 'DO00NGMWMWCZLZEEDJWK'
     # AWS_SECRET_ACCESS_KEY = 'd9LGiBqb0fD8CrYldaO8cu8u6ay8haFNeZMT4YwIJMg'
-    # AWS_STORAGE_BUCKET_NAME = 'mbgstore'
+    # AWS_STORAGE_BUCKET_NAME = 'store'
     # AWS_S3_ENDPOINT_URL = 'https://cdn-zerodev.blr1.digitaloceanspaces.com'
     # AWS_S3_CUSTOM_DOMAIN = 'cdn-zerodev.blr1.cdn.digitaloceanspaces.com/' + AWS_STORAGE_BUCKET_NAME
     #

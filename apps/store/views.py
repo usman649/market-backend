@@ -20,7 +20,6 @@ from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_orders import get_orders_list
 from .serializers import (
-    # StoreSerializer,
     ProductSerializer,
     ProductDetailSerializer,
     ProductFilterSerializer,
@@ -61,96 +60,6 @@ class CategoryViewSet(viewsets.ViewSet):
             categories = Category.objects.all()[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-
-
-# class StoreViewSet(ViewSet):
-#     @swagger_auto_schema(
-#         responses={200: StoreSerializer()},
-#         tags=['Store']
-#     )
-#     def list(self, request):
-#         stores = Store.objects.all()
-#         serializer = StoreSerializer(stores, many=True, context={'request': request})
-#         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-
-#     @swagger_auto_schema(
-#         responses={200: 'result'},
-#         tags=['Store']
-#     )
-#     def get_all_store(self, request):
-#         stores = Store.objects.all().values('id', 'brand_name').order_by('brand_name')
-
-#         store_data = defaultdict(list)
-#         for store in stores:
-#             store_data[store['brand_name'][0].upper()].append(store)
-
-#         formatted_result = [{"letter": key, "stores": stores} for key, stores in sorted(store_data.items())]
-
-#         return Response({"result": formatted_result, 'ok': True}, status=status.HTTP_200_OK)
-
-#     @swagger_auto_schema(
-#         responses={200: StoreRetrieveSerializer()},
-#         tags=['Store']
-#     )
-#     def retrieve(self, request, pk):
-#         store = Store.objects.filter(pk=pk).first()
-#         serializer = StoreRetrieveSerializer(store, context={'request': request})
-#         return Response({"result": serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-
-#     @swagger_auto_schema(
-#         manual_parameters=[
-#             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
-#             openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
-#             openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-#             openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
-#         ],
-#         responses={200: StoreSerializer(many=True)},
-#         tags=['Store']
-#     )
-#     def get_stores_nearby(self, request):
-#         size = request.query_params.get('size', 5)
-#         location_id = request.query_params.get('location_id', None)
-#         latitude = request.query_params.get('latitude', None)
-#         longitude = request.query_params.get('longitude', None)
-#         data = []
-#         if location_id:
-#             shipping_address = ShippingAddress.objects.filter(id=location_id).first()
-#             if not shipping_address:
-#                 return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
-#                                 status=status.HTTP_400_BAD_REQUEST)
-#             nearby_stores = Store.objects.annotate(
-#                 distance=(F('latitude') - shipping_address.latitude) ** 2.0 + (
-#                         F('longitude') - shipping_address.longitude) ** 2.0).order_by(
-#                 'distance')
-#             for store in StoreSerializer(nearby_stores, many=True, context={"request": request}).data:
-#                 distance = haversine(store['latitude'], store['longitude'], shipping_address.latitude,
-#                                      shipping_address.longitude)
-#                 store['distance'] = round(distance, 2)
-#                 if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
-#                     store['flag'] = 'free_ship'
-#                 else:
-#                     store['flag'] = None
-#                 data.append(store)
-#             data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])[:int(size)]
-#             return Response({'result': data_sorted_by_distance, 'ok': True},
-#                             status=status.HTTP_200_OK)
-#         if longitude and latitude:
-#             nearby_stores_ids = Store.objects.annotate(
-#                 distance=(F('latitude') - float(latitude)) ** 2.0 + (
-#                         F('longitude') - float(longitude)) ** 2.0).order_by('distance')
-#             nearby_stores = StoreSerializer(nearby_stores_ids, many=True, context={"request": request}).data
-#             for store in nearby_stores:
-#                 distance = haversine(store['latitude'], store['longitude'], float(latitude), float(longitude))
-#                 store['distance'] = round(distance, 2)
-#                 if store['free_shipping_distance'] != 0 and store['free_shipping_distance'] >= distance:
-#                     store['flag'] = 'free_ship'
-#                 else:
-#                     store['flag'] = None
-#                 data.append(store)
-#             data_sorted_by_distance = sorted(data, key=lambda x: x['distance'])[:int(size)]
-#             return Response({'result': data_sorted_by_distance, 'ok': True},
-#                             status=status.HTTP_200_OK)
-#         return Response({'result': '', 'error': 'Invalid parameters', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProductViewSet(ViewSet):
@@ -250,20 +159,6 @@ class ProductViewSet(ViewSet):
         if pickup is not None:
             filters['pickup'] = serializer.validated_data.get('pickup')
 
-        # around_the_clock = serializer.validated_data.get('around_the_clock')
-        # if around_the_clock is not None:
-        #     filters['store__around_the_clock'] = serializer.validated_data.get('around_the_clock')
-        # store = serializer.validated_data.get('store')
-        # if store is not None:
-        #     filters['store__id__in'] = store
-        # longitude = serializer.validated_data.get('longitude', None)
-        # latitude = serializer.validated_data.get('latitude', None)
-        # distance = serializer.validated_data.get('distance', 2)
-        # if longitude and latitude and distance:
-        #     nearby_stores_ids = find_nearby_stores(latitude, longitude, distance)
-        #     # if nearby_stores_ids is None:
-        #     #     return Response({'result': {'content': []}, 'ok': True}, status=status.HTTP_200_OK)
-        #     filters['store_id__in'] = nearby_stores_ids
         products = get_product(page=int(page), filters=filters, context={"request": request}, page_size=int(size),
                                sort=sort, product_name=product_name)
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
@@ -362,13 +257,6 @@ class ProductViewSet(ViewSet):
                 product.rating_count += 1
                 product.rating = new_rating
                 product.save(update_fields=['rating_count', 'rating'])
-                # store = product.store
-                # new_rating_store = round(
-                #     (store.rating * store.rating_count + rating) / (store.rating_count + 1),
-                #     ndigits=1)
-                # store.rating_count += 1
-                # store.rating = new_rating_store
-                # store.save(update_fields=['rating_count', 'rating'])
 
             if files:
                 for file in files:
@@ -447,47 +335,6 @@ class ProductViewSet(ViewSet):
         size = request.query_params.get('size', 10)
         products = get_popular_products(context={"request": request}, page=int(page), page_size=int(size))
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
-
-    @swagger_auto_schema(
-        manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('location_id', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('latitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
-            openapi.Parameter('longitude', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING)
-        ],
-        responses={200: ProductSerializer(many=True)},
-        tags=['Product']
-    )
-    def get_products_nearby(self, request):
-        page = request.query_params.get('page', 1)
-        size = request.query_params.get('size', 10)
-        location_id = request.query_params.get('location_id', None)
-        latitude = request.query_params.get('latitude', None)
-        longitude = request.query_params.get('longitude', None)
-
-        if location_id:
-            shipping_address = ShippingAddress.objects.filter(id=location_id).first()
-            if not shipping_address:
-                return Response({'result': '', 'error': 'No shipping address found', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-            nearby_stores_ids = Store.objects.annotate(
-                distance=(F('latitude') - float(shipping_address.latitude)) ** 2.0 + (
-                        F('longitude') - float(shipping_address.longitude)) ** 2.0).values_list('id').order_by(
-                'distance')[:5]
-            query = {'store_id__in': nearby_stores_ids}
-            nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
-                                          page_size=int(size))
-            return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
-        else:
-            if longitude and latitude:
-                nearby_stores_ids = Store.objects.annotate(
-                    distance=(F('latitude') - float(latitude)) ** 2.0 + (
-                            F('longitude') - float(longitude)) ** 2.0).values_list('id').order_by('distance')[:5]
-                query = {'store_id__in': nearby_stores_ids}
-                nearby_products = get_product(context={'request': request}, filters=query, page=int(page),
-                                              page_size=int(size))
-                return Response({'result': nearby_products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         manual_parameters=[
@@ -782,18 +629,12 @@ class AddProduct(ViewSet):
     def add_product(self, request):
         import os
         from django.core.files.storage import FileSystemStorage
-        # from .models import Store
         from .utils import create_product_for_xlsx, create_base_product_for_xlsx
 
         type_ = request.data.get('type')
         if not type_ or type_ not in ('product', 'base_product'):
             Response(
                 data={'response': '', 'error': 'Type not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-
-        # store = Store.objects.filter(telegram_id=request.data.get('telegram_id')).first()
-        # if not store:
-        #     return Response(
-        #         data={'response': '', 'error': 'Store not found', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
         file = request.FILES['file']
         os.makedirs(name='./media/xlsx_products/', exist_ok=True)

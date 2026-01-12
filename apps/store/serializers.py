@@ -3,7 +3,6 @@ from django.db.models import Count
 from rest_framework import serializers
 
 from .models import (
-    # Store,
     Product,
     ProductImage,
     Order,
@@ -85,75 +84,6 @@ class CommentAnswerSerializer(serializers.ModelSerializer):
         fields = ['id', 'comment_answers', 'name', 'comment', 'created_at']
 
 
-# class StoreSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Store
-#         fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'latitude', 'longitude',
-#                   'store_location_name', 'customers_count', 'rating', 'rating_count', 'view_count',
-#                   'free_shipping_distance']
-
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-#         request = self.context.get('request')
-#         language = 'ru'
-#         if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
-#             language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-#         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
-
-#     def to_representation(self, instance):
-#         representation = super().to_representation(instance)
-#         request = self.context.get('request')
-
-#         if request and instance.logo:
-#             representation['logo'] = request.build_absolute_uri(instance.logo.url)
-#         else:
-#             representation['logo'] = None
-
-#         return representation
-
-
-# class GetStoreSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Store
-#         fields = ['id', 'brand_name', 'logo', 'latitude', 'longitude', 'store_location_name', 'working_time', 'rating',
-#                   'rating_count', 'free_shipping_distance']
-
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-#         request = self.context.get('request')
-#         language = 'ru'
-#         if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
-#             language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-#         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
-
-#     def to_representation(self, instance):
-#         representation = super().to_representation(instance)
-#         request = self.context.get('request')
-
-#         if request and instance.logo:
-#             representation['logo'] = request.build_absolute_uri(instance.logo.url)
-#         else:
-#             representation['logo'] = None
-
-#         return representation
-
-
-# class StoreRetrieveSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Store
-#         fields = ['id', 'legal_name', 'brand_name', 'description', 'logo', 'latitude', 'longitude',
-#                   'store_location_name', 'customers_count', 'rating', 'rating_count', 'view_count', 'created_at',
-#                   'working_time']
-
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-#         request = self.context.get('request')
-#         language = 'ru'
-#         if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
-#             language = request.META.get('HTTP_ACCEPT_LANGUAGE')
-#         self.fields['working_time'] = serializers.CharField(source=f'working_time_{language}')
-
-
 class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductImage
@@ -198,8 +128,7 @@ class ProductSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         request = self.context.get('request')
         data = super().to_representation(instance)
-        # store = GetStoreSerializer(Store.objects.filter(id=instance.store_id).first(), context=self.context).data
-        # data['store'] = store
+
         if (request and request.user and
                 User.objects.filter(id=request.user.id, featured_products=instance.id).exists()):
             data['featured_product'] = True
@@ -313,7 +242,6 @@ class ProductFilterSerializer(serializers.Serializer):
     free_shipping = serializers.BooleanField(required=False)
     pickup = serializers.BooleanField(required=False)
     around_the_clock = serializers.BooleanField(required=False)
-    # store = serializers.ListSerializer(child=serializers.IntegerField(), required=False)
     latitude = serializers.FloatField(required=False)
     longitude = serializers.FloatField(required=False)
     distance = serializers.IntegerField(required=False)

@@ -34,38 +34,6 @@ def haversine(lat1, lon1, lat2, lon2):
     return distance
 
 
-# def bounding_box(latitude, longitude, radius_km):
-#     R = 6371.0  # Earth's radius in kilometers
-#     lat_change = radius_km / R
-#     lon_change = radius_km / (R * cos(radians(latitude)))
-#
-#     min_lat = latitude - degrees(lat_change)
-#     max_lat = latitude + degrees(lat_change)
-#     min_lon = longitude - degrees(lon_change)
-#     max_lon = longitude + degrees(lon_change)
-#
-#     return min_lat, max_lat, min_lon, max_lon
-
-# def find_nearby_stores(latitude, longitude, radius_km=2):
-#     from .models import Store
-#     if latitude is not None and longitude is not None:
-#         latitude = float(latitude)
-#         longitude = float(longitude)
-#         nearby_stores = []
-#         for store in Store.objects.all():
-#             distance = haversine(latitude, longitude, store.latitude, store.longitude)
-#             if distance <= radius_km:
-#                 store.distance = distance
-#                 nearby_stores.append(store)
-
-#         # Masofaga qarab saralash
-#         nearby_stores.sort(key=lambda x: x.distance)
-
-#         # eng yaqin 5 do'konni olish
-#         nearby_stores = nearby_stores[:5]
-#         return nearby_stores
-
-
 def check_product_quantity(product, quantity):
     """
     :param product:
@@ -159,7 +127,6 @@ def create_product_for_xlsx(data):
             continue
 
         new_product = {
-            # 'store': store.id,
             'category': int(basic_product.category_id),
             'product': basic_product.id,
             'amount_type': basic_product.amount_type,
