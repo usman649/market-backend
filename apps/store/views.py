@@ -12,6 +12,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from collections import defaultdict
+
+from apps.authentication.models import User
 from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
@@ -618,6 +620,21 @@ class OrderViewSet(ViewSet):
                                   'ok': True}, status=status.HTTP_200_OK)
 
         return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
+    
+
+    @swagger_auto_schema(
+        operation_summary='Cards',
+        operation_description='Sale Info Cards',
+        tags=['Dashboard']
+    )
+    def cards(self, request):
+        result = {
+            "usersCount"   : User.objects.count(),
+            "productsCount": Product.objects.count(),
+            "ordersCount"  : Order.objects.count(),
+            "totalSales"   : Order.objects.all().aggregate(total_price = Sum('total_price'))['total_price']
+        }
+        return Response(data={"response": result, "ok": True}, status=status.HTTP_200_OK)
 
 
 class AddProduct(ViewSet):
