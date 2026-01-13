@@ -29,6 +29,10 @@ urlpatterns = [
     path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
     path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
 
+    path('store/dashboard/cards/', OrderViewSet.as_view({'get': 'cards'}), name='card-info'),
+    # path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'), # monthly orders' count with filter
+    # path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'), # monthly orders' totalSale with filter
+
     path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
 ]
 
