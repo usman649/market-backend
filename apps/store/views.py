@@ -14,7 +14,7 @@ from rest_framework.viewsets import ViewSet
 from collections import defaultdict
 
 from apps.authentication.models import User
-from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct
+from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct, PromoCode
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
@@ -33,13 +33,17 @@ from .serializers import (
     OrderDetailSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
-    OrderInfoSerializer, OrdersTotalSerializer
+    CreateProductSerializer,
+    OrderInfoSerializer, OrdersTotalSerializer,
+    BasicProductCreateSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
     product_ordering, search_similar_product
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
+from django.shortcuts import get_object_or_404
+
 from django.db.models.functions import TruncDate
 import calendar
 from calendar import monthrange
@@ -66,6 +70,7 @@ class CategoryViewSet(viewsets.ViewSet):
             categories = Category.objects.all()[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+
 
     @swagger_auto_schema(
         request_body=CategorySerializer(),
@@ -663,6 +668,7 @@ class OrderViewSet(ViewSet):
                                   'ok': True}, status=status.HTTP_200_OK)
 
         return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
+    
 
     @swagger_auto_schema(
         operation_summary='Cards',
@@ -676,7 +682,7 @@ class OrderViewSet(ViewSet):
             "ordersCount": Order.objects.count(),
             "totalSales": Order.objects.all().aggregate(total_price=Sum('total_price'))['total_price']
         }
-        return Response(data={"response": result, "ok": True}, status=status.HTTP_200_OK)
+        return Response(data=result, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary='Orders',
@@ -852,3 +858,164 @@ class AddProduct(ViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
+
+class PromoCodeViewSet(ViewSet):
+    @swagger_auto_schema(
+        request_body=PromoCodeSerializer,
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+
+    def post(self, request):
+        serializer = PromoCodeSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+    def delete(self, request, pk):
+        promocode = PromoCode.objects.get(pk=pk)
+        if promocode:
+            promocode.delete()
+            return Response({'result': True, 'ok': True}, status=status.HTTP_202_ACCEPTED)
+        return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    @swagger_auto_schema(
+        request_body=PromoCodeSerializer,
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+
+    def patch(self, request, pk):
+        promocode = PromoCode.objects.get(pk=pk)
+        if not promocode:
+            return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = PromoCodeSerializer(promocode, data=request.data, partial=True, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+    def get(self, request):
+        promocodes = PromoCode.objects.all()
+        serializer = PromoCodeSerializer(promocodes, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
+
+
+
+class ProductCreateViewSet(ViewSet):
+    @swagger_auto_schema(
+        operation_summary='Create product',
+        operation_description='Create product',
+        tags=['Products'],
+        request_body=CreateProductSerializer
+    )
+    def create_product(self, request):
+        serializer = CreateProductSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        product = serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED
+        )
+
+
+class ProductUpdateViewSet(ViewSet):
+
+    @swagger_auto_schema(
+        operation_summary='Update product',
+        operation_description='Update product',
+        tags=['Products'],
+        request_body=CreateProductSerializer
+    )
+    def update_product(self, request, pk=None):
+        product = get_object_or_404(Product, pk=pk)
+
+        serializer = CreateProductSerializer(
+            product,
+            data=request.data
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProductDeleteViewSet(ViewSet):
+
+    @swagger_auto_schema(
+        operation_summary='Delete product',
+        operation_description='Delete product',
+        tags=['Products'],
+    )
+    def delete_product(self, request, pk=None):
+        product = get_object_or_404(Product, pk=pk)
+
+        product.delete()
+
+        return Response("Product was deleted", status=status.HTTP_204_NO_CONTENT)
+
+
+class BasicProductCreateViewSet(ViewSet):
+    @swagger_auto_schema(
+        operation_summary='Create product',
+        operation_description='Create product',
+        tags=['Products'],
+        request_body=BasicProductCreateSerializer
+    )
+    def create_basic_product(self, request):
+        serializer = BasicProductCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        product = serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED
+        )
+
+
+class BasicProductUpdateViewSet(ViewSet):
+
+    @swagger_auto_schema(
+        operation_summary='Update product',
+        operation_description='Update product',
+        tags=['Products'],
+        request_body=BasicProductCreateSerializer
+    )
+    def update_basic_product(self, request, pk=None):
+        product = get_object_or_404(BasicProduct, pk=pk)
+
+        serializer = BasicProductCreateSerializer(
+            product,
+            data=request.data
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class BasicProductDeleteViewSet(ViewSet):
+
+    @swagger_auto_schema(
+        operation_summary='Delete product',
+        operation_description='Delete product',
+        tags=['Products'],
+    )
+    def delete_basic_product(self, request, pk=None):
+        product = get_object_or_404(BasicProduct, pk=pk)
+
+        product.delete()
+
+        return Response("Product was deleted", status=status.HTTP_204_NO_CONTENT)
