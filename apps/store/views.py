@@ -35,7 +35,7 @@ from .serializers import (
     ProductMustViewSerializer,
     CreateProductSerializer,
     OrderInfoSerializer, OrdersTotalSerializer,
-    BasicProductCreateSerializer,
+    BasicProductCreateSerializer, ProductCreateSerializer
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
@@ -892,15 +892,14 @@ class ProductCreateViewSet(ViewSet):
         operation_summary='Create product',
         operation_description='Create product',
         tags=['Products'],
-        request_body=CreateProductSerializer
+        request_body=ProductCreateSerializer
     )
     def create_product(self, request):
-        serializer = CreateProductSerializer(data=request.data)
+        serializer = ProductCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         product = serializer.save()
-
         return Response(
-            serializer.data,
+            ProductCreateSerializer(product).data,
             status=status.HTTP_201_CREATED
         )
 

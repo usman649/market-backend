@@ -304,3 +304,41 @@ class BasicProductCreateSerializer(serializers.ModelSerializer):
                   "description_uz", "description_ru", 'amount_type',
                   "amount_type_uz", "amount_type_ru", "amount_type_xlsx",
                   "is_verified", "barcode")
+
+class ProductCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = [
+            "id",
+            "category",
+            "name",
+            "price",
+            "amount_type",
+            "description",
+            "entry_price",
+            "discount",
+            "available",
+            "flag",
+            "free_shipping",
+            "pickup",
+            'barcode'
+        ]
+
+    def create(self, validated_data):
+        basic_product = BasicProduct.objects.create(
+            category=validated_data["category"],
+            name=validated_data.get("name"),
+            description=validated_data.get("description"),
+            amount_type=validated_data.get("amount_type"),
+            amount_type_xlsx=validated_data.get("amount_type_xlsx"),
+            view_count=0,
+            is_verified=validated_data.get("is_verified", True),
+            barcode=validated_data.get("barcode"),
+        )
+
+        product = Product.objects.create(
+            product=basic_product,
+            **validated_data
+        )
+
+        return product
