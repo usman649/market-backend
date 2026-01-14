@@ -683,7 +683,7 @@ class OrderViewSet(ViewSet):
             "ordersCount"  : Order.objects.count(),
             "totalSales"   : Order.objects.all().aggregate(total_price = Sum('total_price'))['total_price']
         }
-        return Response(data={"response": result, "ok": True}, status=status.HTTP_200_OK)
+        return Response(data=result, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary='Orders',
