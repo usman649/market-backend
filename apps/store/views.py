@@ -45,6 +45,7 @@ import calendar
 from calendar import monthrange
 from datetime import date, timedelta
 
+
 class CategoryViewSet(viewsets.ViewSet):
 
     @swagger_auto_schema(
@@ -66,13 +67,12 @@ class CategoryViewSet(viewsets.ViewSet):
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
-
     @swagger_auto_schema(
         request_body=CategorySerializer(),
         responses={200: CategorySerializer(many=True)},
         tags=['Category'],
     )
-    def post(self,request):
+    def post(self, request):
         serializer = CategorySerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -83,34 +83,26 @@ class CategoryViewSet(viewsets.ViewSet):
         tags=["Category"],
 
     )
-    def delete(self,request,pk):
+    def delete(self, request, pk):
         category = Category.objects.filter(id=pk).first()
         if category:
             category.delete()
             return Response({'result': True, 'ok': True}, status=status.HTTP_200_OK)
-        return Response({'error': 'Category not found'},status=status.HTTP_404_NOT_FOUND)
-
-
-
+        return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
 
     @swagger_auto_schema(
         request_body=CategorySerializer(),
         responses={200: CategorySerializer()},
         tags=["Category"],
     )
-    def patch(self,request,pk):
+    def patch(self, request, pk):
         category = Category.objects.filter(id=pk).first()
         if not category:
-            return Response({'error': 'Category not found'},status=status.HTTP_404_NOT_FOUND)
-        serializer = CategorySerializer(category, data=request.data, partial=True,context={'request': request})
+            return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CategorySerializer(category, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
-
-
-
-
-
 
 
 class ProductViewSet(ViewSet):
@@ -167,7 +159,7 @@ class ProductViewSet(ViewSet):
     )
     def filter_(self, request):
         sort = request.GET.get('sort')
-        serializer = ProductFilterSerializer(data=request.data, context={'request':request})
+        serializer = ProductFilterSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
@@ -481,8 +473,9 @@ class CheckPromoCodeView(ViewSet):
                 return Response({'result': '', 'error': promo_code['response'], 'ok': False},
                                 status=status.HTTP_400_BAD_REQUEST)
             else:
-                return Response({'result': PromoCodeSerializer(promo_code["data"], context={"request": request}).data, 'ok': True},
-                                status=status.HTTP_200_OK)
+                return Response(
+                    {'result': PromoCodeSerializer(promo_code["data"], context={"request": request}).data, 'ok': True},
+                    status=status.HTTP_200_OK)
 
 
 class OrderViewSet(ViewSet):
@@ -571,7 +564,8 @@ class OrderViewSet(ViewSet):
         if order.status == 0 or (order.status == 2 and order.payment_method == 'cash'):
             order.status = 8
             order.save(update_fields=['status'])
-            return Response({'result': OrderSerializer(order, context={"request": request}).data, 'ok': True}, status=status.HTTP_200_OK)
+            return Response({'result': OrderSerializer(order, context={"request": request}).data, 'ok': True},
+                            status=status.HTTP_200_OK)
         return Response({'result': '', 'error': "The order cannot be cancelled ", 'ok': False},
                         status=status.HTTP_400_BAD_REQUEST)
 
@@ -669,7 +663,6 @@ class OrderViewSet(ViewSet):
                                   'ok': True}, status=status.HTTP_200_OK)
 
         return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
-    
 
     @swagger_auto_schema(
         operation_summary='Cards',
@@ -678,10 +671,10 @@ class OrderViewSet(ViewSet):
     )
     def cards(self, request):
         result = {
-            "usersCount"   : User.objects.count(),
+            "usersCount": User.objects.count(),
             "productsCount": Product.objects.count(),
-            "ordersCount"  : Order.objects.count(),
-            "totalSales"   : Order.objects.all().aggregate(total_price = Sum('total_price'))['total_price']
+            "ordersCount": Order.objects.count(),
+            "totalSales": Order.objects.all().aggregate(total_price=Sum('total_price'))['total_price']
         }
         return Response(data={"response": result, "ok": True}, status=status.HTTP_200_OK)
 
@@ -716,7 +709,6 @@ class OrderViewSet(ViewSet):
         start_date = date(year, month, 1)
         last_day_of_month = monthrange(year, month)[1]
         end_date = date(year, month, last_day_of_month)
-
 
         orders_qs = (
             Order.objects
@@ -794,6 +786,37 @@ class OrderViewSet(ViewSet):
 
         return Response(result, status=200)
 
+    @swagger_auto_schema(
+        operation_summary='Orders',
+        operation_description='Orders delete',
+        tags=['Order'],
+        responses={200: OrderSerializer()}
+
+    )
+    def delete(self, request, pk=None):
+        order = Order.objects.filter(id=pk).first()
+        if order:
+            order.delete()
+            return Response(data={"result": True, "ok": True}, status=status.HTTP_200_OK)
+        return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    @swagger_auto_schema(
+        operation_summary='Orders',
+        operation_description='Orders change',
+        tags=['Order'],
+        responses= {200: OrderSerializer()},
+        request_body= OrderSerializer()
+    )
+    def update(self, request, pk=None):
+        order = Order.objects.filter(id=pk).first()
+        if not order:
+            return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = OrderSerializer(order,data=request.data,partial=True,context={'request':request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(data=serializer.data, status=status.HTTP_200_OK)
+
+
 
 class AddProduct(ViewSet):
     @swagger_auto_schema(
@@ -825,6 +848,7 @@ class AddProduct(ViewSet):
             result = create_base_product_for_xlsx(file.name)
 
         if not result:
-            return Response(data={'result': '', 'error': 'Product not created', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(data={'result': '', 'error': 'Product not created', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
