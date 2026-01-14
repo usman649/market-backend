@@ -1,5 +1,8 @@
 from django.urls import path
 from rest_framework import routers
+from .views import ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct, ProductCreateViewSet, \
+    ProductUpdateViewSet, ProductDeleteViewSet, BasicProductCreateViewSet, BasicProductUpdateViewSet, \
+    BasicProductDeleteViewSet
 from .views import ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct, PromoCodeViewSet
 
 router = routers.DefaultRouter()
@@ -38,6 +41,14 @@ urlpatterns = [
     path('store/promocode/delete/<int:pk>/', PromoCodeViewSet.as_view({'delete': 'delete'}), name='promocode-delete'),
     path('store/promocode/update/<int:pk>/', PromoCodeViewSet.as_view({'patch': 'patch'}), name='promocode-update'),
     path('store/promocode/', PromoCodeViewSet.as_view({'get': 'get'}), name='promocode-get'),
+
+    path("store/products/create/", ProductCreateViewSet.as_view({"post": "create_product"}), name="create-product"),
+    path("store/products/update/<int:pk>/", ProductUpdateViewSet.as_view({"patch": "update_product"}), name="update-product"),
+    path("store/products/delete/<int:pk>/", ProductDeleteViewSet.as_view({"delete": "delete_product"}), name="delete-product"),
+
+    path("store/basic-products/create/", BasicProductCreateViewSet.as_view({"post": "create_basic_product"}), name="create-basic-product"),
+    path("store/basic-products/update/<int:pk>/", BasicProductUpdateViewSet.as_view({"patch": "update_basic_product"}), name="update-basic-product"),
+    path("store/basic-products/delete/<int:pk>/", BasicProductDeleteViewSet.as_view({"delete": "delete_basic_product"}), name="delete-basic-product"),
 ]
 
 urlpatterns += router.urls

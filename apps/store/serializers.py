@@ -295,3 +295,12 @@ class OrdersTotalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ('date', 'order_total')
+
+
+class BasicProductCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BasicProduct
+        fields = ("id", "category", 'name', "name_uz", "name_ru", 'description',
+                  "description_uz", "description_ru", 'amount_type',
+                  "amount_type_uz", "amount_type_ru", "amount_type_xlsx",
+                  "is_verified", "barcode")
