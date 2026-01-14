@@ -14,7 +14,7 @@ from rest_framework.viewsets import ViewSet
 from collections import defaultdict
 
 from apps.authentication.models import User
-from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct
+from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct, PromoCode
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
@@ -782,3 +782,55 @@ class AddProduct(ViewSet):
             return Response(data={'result': '', 'error': 'Product not created', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
+
+class PromoCodeViewSet(ViewSet):
+    @swagger_auto_schema(
+        request_body=PromoCodeSerializer,
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+
+    def post(self, request):
+        serializer = PromoCodeSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+    def delete(self, request, pk):
+        promocode = PromoCode.objects.get(pk=pk)
+        if promocode:
+            promocode.delete()
+            return Response({'result': True, 'ok': True}, status=status.HTTP_202_ACCEPTED)
+        return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    @swagger_auto_schema(
+        request_body=PromoCodeSerializer,
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+
+    def patch(self, request, pk):
+        promocode = PromoCode.objects.get(pk=pk)
+        if not promocode:
+            return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = PromoCodeSerializer(promocode, data=request.data, partial=True, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+    def get(self, request):
+        promocodes = PromoCode.objects.all()
+        serializer = PromoCodeSerializer(promocodes, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
