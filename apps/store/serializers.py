@@ -288,3 +288,10 @@ class CreateProductSerializer(serializers.ModelSerializer):
             'category', 'product', 'amount_type', 'name', 'name_uz', 'name_ru', 'price', 'entry_price',
             'discount_price', 'number_of_sales', 'available', 'discount', 'description', 'barcode',
         )
+
+class OrdersTotalSerializer(serializers.ModelSerializer):
+    date = serializers.DateField(required=False)
+    order_total = serializers.IntegerField(required=False)
+    class Meta:
+        model = Order
+        fields = ('date', 'order_total')

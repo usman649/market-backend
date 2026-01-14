@@ -30,9 +30,8 @@ urlpatterns = [
     path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
 
     path('store/dashboard/cards/', OrderViewSet.as_view({'get': 'cards'}), name='card-info'),
-    # path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'), # monthly orders' count with filter
-    # path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'), # monthly orders' totalSale with filter
-
+    path('store/order/total/count/', OrderViewSet.as_view({'get': 'dashboard_order_count'}), name='total orders'), # monthly orders' count with filter
+    path('store/order/total/price/', OrderViewSet.as_view({'get': 'dashboard_order_total_price'}), name='total order price'),
     path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
 ]
 
