@@ -312,9 +312,15 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             "id",
             "category",
             "name",
+            "name_uz",
+            "name_ru",
             "price",
             "amount_type",
+            "amount_type_uz",
+            "amount_type_ru",
             "description",
+            "description_uz",
+            "description_ru",
             "entry_price",
             "discount",
             "available",
@@ -328,8 +334,14 @@ class ProductCreateSerializer(serializers.ModelSerializer):
         basic_product = BasicProduct.objects.create(
             category=validated_data["category"],
             name=validated_data.get("name"),
+            name_uz=validated_data.get("name_uz"),
+            name_ru=validated_data.get("name_ru"),
             description=validated_data.get("description"),
+            description_uz=validated_data.get("description_uz"),
+            description_ru=validated_data.get("description_ru"),
             amount_type=validated_data.get("amount_type"),
+            amount_type_uz=validated_data.get("amount_type_uz"),
+            amount_type_ru=validated_data.get("amount_type_ru"),
             amount_type_xlsx=validated_data.get("amount_type_xlsx"),
             view_count=0,
             is_verified=validated_data.get("is_verified", True),
@@ -342,3 +354,74 @@ class ProductCreateSerializer(serializers.ModelSerializer):
         )
 
         return product
+
+
+class ProductUpdateSerializer(serializers.Serializer):
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        required=False
+    )
+    name = serializers.CharField(required=False)
+    name_uz = serializers.CharField(required=False)
+    name_ru = serializers.CharField(required=False)
+
+    description = serializers.CharField(required=False)
+    description_uz = serializers.CharField(required=False)
+    description_ru = serializers.CharField(required=False)
+
+    amount_type = serializers.CharField(required=False)
+    amount_type_uz = serializers.CharField(required=False)
+    amount_type_ru = serializers.CharField(required=False)
+
+    price = serializers.FloatField(required=False)
+    entry_price = serializers.IntegerField(required=False)
+    discount = serializers.IntegerField(required=False)
+    available = serializers.IntegerField(required=False)
+    free_shipping = serializers.BooleanField(required=False)
+    pickup = serializers.BooleanField(required=False)
+    is_active = serializers.BooleanField(required=False)
+    barcode = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+
+    is_verified = serializers.BooleanField(required=False)
+
+    def update(self, instance: Product, validated_data):
+        basic_product = instance.product
+
+        shared_fields = [
+            "category",
+            "name", "name_uz", "name_ru",
+            "description", "description_uz", "description_ru",
+            "amount_type", "amount_type_uz", "amount_type_ru",
+            "barcode",
+        ]
+
+        product_fields = [
+            "price",
+            "entry_price",
+            "discount",
+            "available",
+            "free_shipping",
+            "pickup",
+            "is_active",
+        ]
+
+        basic_product_fields = ["is_verified"]
+
+        for field in shared_fields:
+            if field in validated_data:
+                value = validated_data[field]
+                setattr(instance, field, value)
+                setattr(basic_product, field, value)
+
+        for field in product_fields:
+            if field in validated_data:
+                setattr(instance, field, validated_data[field])
+
+        for field in basic_product_fields:
+            if field in validated_data:
+                setattr(basic_product, field, validated_data[field])
+
+        basic_product.save()
+        instance.save()
+
+        return instance

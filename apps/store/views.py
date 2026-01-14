@@ -35,7 +35,8 @@ from .serializers import (
     ProductMustViewSerializer,
     CreateProductSerializer,
     OrderInfoSerializer, OrdersTotalSerializer,
-    BasicProductCreateSerializer, ProductCreateSerializer
+    BasicProductCreateSerializer, ProductCreateSerializer,
+    ProductUpdateSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
@@ -934,16 +935,17 @@ class ProductUpdateViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary='Update product',
-        operation_description='Update product',
+        operation_description='Update product and basic product',
         tags=['Products'],
-        request_body=CreateProductSerializer
+        request_body=ProductUpdateSerializer
     )
     def update_product(self, request, pk=None):
         product = get_object_or_404(Product, pk=pk)
 
-        serializer = CreateProductSerializer(
+        serializer = ProductUpdateSerializer(
             product,
-            data=request.data
+            data=request.data,
+            partial=True
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
