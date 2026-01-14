@@ -692,7 +692,7 @@ class OrderViewSet(ViewSet):
             })
             current_day += timedelta(days=1)
 
-        return Response({"result": result, "ok": True}, status=200)
+        return Response(result, status=200)
 
     @swagger_auto_schema(
         operation_summary='Orders',
@@ -746,7 +746,7 @@ class OrderViewSet(ViewSet):
             })
             current_day += timedelta(days=1)
 
-        return Response({"result": result, "ok": True}, status=200)
+        return Response(result, status=200)
 
 
 class AddProduct(ViewSet):
