@@ -33,14 +33,17 @@ from .serializers import (
     OrderDetailSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
-    OrderInfoSerializer
+    OrderInfoSerializer, OrdersTotalSerializer
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
     product_ordering, search_similar_product
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
-
+from django.db.models.functions import TruncDate
+import calendar
+from calendar import monthrange
+from datetime import date, timedelta
 
 class CategoryViewSet(viewsets.ViewSet):
 
@@ -635,6 +638,115 @@ class OrderViewSet(ViewSet):
             "totalSales"   : Order.objects.all().aggregate(total_price = Sum('total_price'))['total_price']
         }
         return Response(data={"response": result, "ok": True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_summary='Orders',
+        operation_description='Orders count by day for a given month and year',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='The year of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='The month of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+        ],
+        responses={200: OrdersTotalSerializer(many=True)}
+    )
+    def dashboard_order_count(self, request):
+        today = date.today()
+
+        year = int(request.query_params.get('year', today.year))
+        month = int(request.query_params.get('month', today.month))
+
+        start_date = date(year, month, 1)
+        last_day_of_month = monthrange(year, month)[1]
+        end_date = date(year, month, last_day_of_month)
+
+
+        orders_qs = (
+            Order.objects
+            .filter(created_at__date__range=(start_date, end_date))
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(total=Sum("id"))
+            .order_by("day")
+        )
+
+        orders_dict = {o["day"]: o["total"] for o in orders_qs}
+        result = []
+        current_day = start_date
+
+        while current_day <= end_date:
+            result.append({
+                "day": current_day,
+                "total": orders_dict.get(current_day, 0)
+            })
+            current_day += timedelta(days=1)
+
+        return Response({"result": result, "ok": True}, status=200)
+
+    @swagger_auto_schema(
+        operation_summary='Orders',
+        operation_description='Orders count by day for a given month and year',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='The year of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='The month of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+        ],
+        responses={200: OrdersTotalSerializer(many=True)}
+    )
+    def dashboard_order_total_price(self, request):
+        today = date.today()
+
+        year = int(request.query_params.get('year', today.year))
+        month = int(request.query_params.get('month', today.month))
+
+        start_date = date(year, month, 1)
+        last_day_of_month = monthrange(year, month)[1]
+        end_date = date(year, month, last_day_of_month)
+
+        orders_qs = (
+            Order.objects
+            .filter(created_at__date__range=(start_date, end_date))
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(total=Sum("total_price"))
+            .order_by("day")
+        )
+
+        orders_dict = {o["day"]: o["total"] for o in orders_qs}
+        result = []
+        current_day = start_date
+
+        while current_day <= end_date:
+            result.append({
+                "day": current_day,
+                "total": orders_dict.get(current_day, 0)
+            })
+            current_day += timedelta(days=1)
+
+        return Response({"result": result, "ok": True}, status=200)
 
 
 class AddProduct(ViewSet):
