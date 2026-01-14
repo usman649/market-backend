@@ -27,6 +27,7 @@ urlpatterns = [
     path('store/comments/<int:pk>/', ProductViewSet.as_view({'get': 'get_comments'})),
 
     path('store/order/', OrderViewSet.as_view({'post': 'create'}), name='order-create'),
+    path('store/order/<int:pk>/',OrderViewSet.as_view({"delete":"delete","patch":"update"}), name='order-update'),
     path('store/order/canceled/<int:pk>/', OrderViewSet.as_view({'get': 'canceled'}), name='order-canceled'),
     path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'}),name='order-list' ),
     path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'}), name='order-last'),
