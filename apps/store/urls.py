@@ -3,6 +3,7 @@ from rest_framework import routers
 from .views import ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct, ProductCreateViewSet, \
     ProductUpdateViewSet, ProductDeleteViewSet, BasicProductCreateViewSet, BasicProductUpdateViewSet, \
     BasicProductDeleteViewSet
+from .views import ProductViewSet, CheckPromoCodeView, OrderViewSet, CategoryViewSet, AddProduct, PromoCodeViewSet
 
 router = routers.DefaultRouter()
 
@@ -36,6 +37,10 @@ urlpatterns = [
     path('store/order/total/count/', OrderViewSet.as_view({'get': 'dashboard_order_count'}), name='total orders'), # monthly orders' count with filter
     path('store/order/total/price/', OrderViewSet.as_view({'get': 'dashboard_order_total_price'}), name='total order price'),
     path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
+    path('store/promocode/create/', PromoCodeViewSet.as_view({'post': 'post'}), name='promocode-create'),
+    path('store/promocode/delete/<int:pk>/', PromoCodeViewSet.as_view({'delete': 'delete'}), name='promocode-delete'),
+    path('store/promocode/update/<int:pk>/', PromoCodeViewSet.as_view({'patch': 'patch'}), name='promocode-update'),
+    path('store/promocode/', PromoCodeViewSet.as_view({'get': 'get'}), name='promocode-get'),
 
     path("store/products/create/", ProductCreateViewSet.as_view({"post": "create_product"}), name="create-product"),
     path("store/products/update/<int:pk>/", ProductUpdateViewSet.as_view({"patch": "update_product"}), name="update-product"),
