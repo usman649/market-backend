@@ -64,6 +64,52 @@ class CategoryViewSet(viewsets.ViewSet):
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
 
+    @swagger_auto_schema(
+        request_body=CategorySerializer(),
+        responses={200: CategorySerializer(many=True)},
+        tags=['Category'],
+    )
+    def post(self,request):
+        serializer = CategorySerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: CategorySerializer()},
+        tags=["Category"],
+
+    )
+    def delete(self,request,pk):
+        category = Category.objects.filter(id=pk).first()
+        if category:
+            category.delete()
+            return Response({'result': True, 'ok': True}, status=status.HTTP_200_OK)
+        return Response({'error': 'Category not found'},status=status.HTTP_404_NOT_FOUND)
+
+
+
+
+    @swagger_auto_schema(
+        request_body=CategorySerializer(),
+        responses={200: CategorySerializer()},
+        tags=["Category"],
+    )
+    def patch(self,request,pk):
+        category = Category.objects.filter(id=pk).first()
+        if not category:
+            return Response({'error': 'Category not found'},status=status.HTTP_404_NOT_FOUND)
+        serializer = CategorySerializer(category, data=request.data, partial=True,context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(data=serializer.data, status=status.HTTP_200_OK)
+
+
+
+
+
+
+
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
         manual_parameters=[
