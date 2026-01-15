@@ -18,7 +18,7 @@ jmespath==1.0.1
 numpy==1.26.4
 openpyxl==3.1.5
 packaging==23.2
-pillow==10.2.0
+pillow
 psycopg2-binary==2.9.9
 PyJWT==2.8.0
 python-dateutil==2.8.2
