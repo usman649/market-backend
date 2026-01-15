@@ -47,7 +47,7 @@ from django.shortcuts import get_object_or_404
 
 from django.db.models.functions import TruncDate
 import calendar
-from calendar import monthrange
+from calendar import monthrange, day_abbr
 from datetime import date, timedelta
 
 
@@ -71,7 +71,6 @@ class CategoryViewSet(viewsets.ViewSet):
             categories = Category.objects.all()[:size]
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
-
 
     @swagger_auto_schema(
         request_body=CategorySerializer(),
@@ -386,6 +385,20 @@ class ProductViewSet(ViewSet):
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        responses={200: ProductSerializer(many=True)},
+        tags=['Product']
+    )
+    def get_popular_products_list(self, request):
+        products_query = Product.objects.filter(is_active=True, product__is_verified=True).order_by(
+            '-number_of_sales', '-available')
+        serializer = ProductSerializer(products_query, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
+
+    @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
             openapi.Parameter('size', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
@@ -456,6 +469,15 @@ class ProductViewSet(ViewSet):
         return Response(
             data={'result': serializer, 'ok': True}, status=status.HTTP_200_OK
         )
+
+
+    @swagger_auto_schema(
+        tags=['Product']
+    )
+    def most_viewed_products_list(self,request):
+        products = BasicProduct.objects.filter(is_verified=True).order_by('-view_count')[:5]
+        serializer = BasicProductCreateSerializer(products, many=True).data
+        return Response(data=serializer, status=status.HTTP_200_OK)
 
 
 class CheckPromoCodeView(ViewSet):
@@ -669,7 +691,6 @@ class OrderViewSet(ViewSet):
                                   'ok': True}, status=status.HTTP_200_OK)
 
         return Response(data={'result': 0, 'ok': True}, status=status.HTTP_200_OK)
-    
 
     @swagger_auto_schema(
         operation_summary='Cards',
@@ -811,18 +832,17 @@ class OrderViewSet(ViewSet):
         operation_summary='Orders',
         operation_description='Orders change',
         tags=['Order'],
-        responses= {200: OrderSerializer()},
-        request_body= OrderSerializer()
+        responses={200: OrderSerializer()},
+        request_body=OrderSerializer()
     )
     def update(self, request, pk=None):
         order = Order.objects.filter(id=pk).first()
         if not order:
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
-        serializer = OrderSerializer(order,data=request.data,partial=True,context={'request':request})
+        serializer = OrderSerializer(order, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
-
 
 
 class AddProduct(ViewSet):
@@ -860,13 +880,13 @@ class AddProduct(ViewSet):
 
         return Response(data={'result': 'Mahsulotlar muvaffaqiyatli yuklandi'}, status=status.HTTP_200_OK)
 
+
 class PromoCodeViewSet(ViewSet):
     @swagger_auto_schema(
         request_body=PromoCodeSerializer,
         responses={200: PromoCodeSerializer(many=True)},
         tags=['PromoCode'],
     )
-
     def post(self, request):
         promocode = PromoCode.objects.filter(promocode__iexact=request.data['promocode']).exists()
         if promocode:
@@ -892,7 +912,6 @@ class PromoCodeViewSet(ViewSet):
         responses={200: PromoCodeSerializer(many=True)},
         tags=['PromoCode'],
     )
-
     def patch(self, request, pk):
         promocode = PromoCode.objects.get(pk=pk)
         if not promocode:
@@ -910,11 +929,6 @@ class PromoCodeViewSet(ViewSet):
         promocodes = PromoCode.objects.all()
         serializer = PromoCodeSerializer(promocodes, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
-
-
-
-
 
 
 class ProductCreateViewSet(ViewSet):
