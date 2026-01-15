@@ -227,7 +227,7 @@ class Order(SoftDelete):
     sale_price_promo_code = models.FloatField(default=0)
     delivery_price = models.FloatField(default=0)
 
-    promo_code = models.ForeignKey('PromoCode', on_delete=models.PROTECT, blank=True, null=True)
+    promo_code = models.ForeignKey('PromoCode', on_delete=models.SET_NULL, blank=True, null=True)
     status = models.IntegerField(default=0, choices=ORDER_STATUS_CHOICES)
 
     courier_full_name = models.CharField(max_length=100, blank=True)
