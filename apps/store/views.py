@@ -47,7 +47,7 @@ from django.shortcuts import get_object_or_404
 
 from django.db.models.functions import TruncDate
 import calendar
-from calendar import monthrange, day_abbr
+from calendar import monthrange
 from datetime import date, timedelta
 
 

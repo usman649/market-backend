@@ -303,7 +303,7 @@ class BasicProductCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "category", 'name', "name_uz", "name_ru", 'description',
                   "description_uz", "description_ru", 'amount_type',
                   "amount_type_uz", "amount_type_ru", "amount_type_xlsx",
-                  "is_verified", "barcode")
+                  "is_verified", "barcode","view_count")
 
 class ProductCreateSerializer(serializers.ModelSerializer):
     class Meta:
