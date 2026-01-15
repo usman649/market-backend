@@ -881,7 +881,7 @@ class PromoCodeViewSet(ViewSet):
         tags=['PromoCode'],
     )
     def delete(self, request, pk):
-        promocode = PromoCode.objects.get(pk=pk)
+        promocode = PromoCode.objects.get(id=pk)
         if promocode:
             promocode.delete()
             return Response({'result': True, 'ok': True}, status=status.HTTP_202_ACCEPTED)
