@@ -171,7 +171,7 @@ class ProductDetailSerializer(ProductSerializer):
 class PromoCodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromoCode
-        fields = ('promocode', 'discount', 'start_date', 'end_date')
+        fields = ('id', 'promocode', 'discount', 'start_date', 'end_date')
 
 
 class OrderSerializer(serializers.ModelSerializer):

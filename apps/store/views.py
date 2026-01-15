@@ -868,6 +868,9 @@ class PromoCodeViewSet(ViewSet):
     )
 
     def post(self, request):
+        promocode = PromoCode.objects.filter(promocode__iexact=request.data['promocode']).exists()
+        if promocode:
+            return Response({"error": "promocode already exists"}, status=status.HTTP_400_BAD_REQUEST)
         serializer = PromoCodeSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
