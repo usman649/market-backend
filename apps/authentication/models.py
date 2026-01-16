@@ -60,7 +60,7 @@ class User(SoftDelete):
         related_objects = {
             'otp_set': OTP,
             'changepassword_set': ChangePassword,
-            'shippingaddress_set': ShippingAddress,
+            'user_shipping_address': ShippingAddress,
             'order_set': Order,
             'rooms_user': Room,
             'user': Message,
