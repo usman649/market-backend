@@ -636,12 +636,14 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary='Show Orders',
         operation_description='Show Orders',
-        responses={200: OrderSerializer()},
+        responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
-    def get_order_object(self,request,pk):
+    def get_order_object(self,request,pk=None):
         order = Order.objects.filter(id=pk).first()
-        serializer = OrderSerializer(order, context={"request": request})
+        if not order:
+            return Response(data={'error': 'Order not found'},status=status.HTTP_404_NOT_FOUND)
+        serializer = OrderDetailSerializer(order, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
