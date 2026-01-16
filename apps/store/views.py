@@ -476,7 +476,7 @@ class ProductViewSet(ViewSet):
     )
     def most_viewed_products_list(self,request):
         products = Product.objects.all().order_by('-view_count')[:5]
-        serializer = ProductSerializer(products, many=True).data
+        serializer = ProductSerializer(products, many=True, context={"request": request}).data
         return Response(data=serializer, status=status.HTTP_200_OK)
 
 
