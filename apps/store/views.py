@@ -130,7 +130,9 @@ class ProductViewSet(ViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
 
         if query:
-            products_qs = Product.objects.filter(name__icontains=query)
+            products_qs = Product.objects.annotate(
+                similarity=TrigramSimilarity('name', query)
+            ).filter(similarity__gte=0.08)
 
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
