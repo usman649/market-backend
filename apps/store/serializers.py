@@ -158,7 +158,18 @@ class ProductDetailSerializer(ProductSerializer):
         comment = False
         if user is not None and user.is_authenticated:
             comment = ProductComment.objects.filter(user=user, product_id=instance.id).exists()
+
         data = super().to_representation(instance)
+
+        data.update({
+            "name_uz": instance.name_uz,
+            "name_ru": instance.name_ru,
+            "amount_type_uz": instance.amount_type_uz,
+            "amount_type_ru": instance.amount_type_ru,
+            "description_uz": instance.description_uz,
+            "description_ru": instance.description_ru,
+        })
+        
         data['comparison_products'] = ProductSerializer(get_comparison_products(instance.name, instance.id),
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
