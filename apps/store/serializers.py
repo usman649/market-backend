@@ -103,12 +103,12 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
-
+    category = serializers.CharField(source='category.name', read_only=True)
     class Meta:
         model = Product
-        fields = ['id', 'name', 'amount_type', 'price', 'discount_price', 'flag', 'discount', 'description',
-                  'available', 'number_of_sales', 'rating', 'rating_count', 'view_count', 'free_shipping', 'pickup',
-                  'images']
+        fields = ['id', 'category', 'name', 'name_uz', 'name_ru', 'description', 'description_uz', 'description_ru',
+                  'amount_type', 'amount_type_uz', 'amount_type_ru', 'price', 'entry_price', 'discount', 'available',
+                  'free_shipping', 'pickup', 'is_active', 'barcode', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -306,6 +306,13 @@ class BasicProductCreateSerializer(serializers.ModelSerializer):
                   "is_verified", "barcode","view_count")
 
 class ProductCreateSerializer(serializers.ModelSerializer):
+    images = serializers.ListField(
+        child=serializers.ImageField(),
+        write_only=True,
+        required=False
+    )
+    image = ProductImageSerializer(source='product.product_images', read_only=True, many=True)
+
     class Meta:
         model = Product
         fields = [
@@ -327,10 +334,14 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             "flag",
             "free_shipping",
             "pickup",
-            'barcode'
+            'barcode',
+            'images',
+            'image',
         ]
 
     def create(self, validated_data):
+        images = validated_data.pop("images", [])
+
         basic_product = BasicProduct.objects.create(
             category=validated_data["category"],
             name=validated_data.get("name"),
@@ -353,8 +364,13 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             **validated_data
         )
 
-        return product
+        for image in images:
+            ProductImage.objects.create(
+                product=basic_product,
+                image=image
+            )
 
+        return product
 
 class ProductUpdateSerializer(serializers.Serializer):
     category = serializers.PrimaryKeyRelatedField(
@@ -381,11 +397,22 @@ class ProductUpdateSerializer(serializers.Serializer):
     pickup = serializers.BooleanField(required=False)
     is_active = serializers.BooleanField(required=False)
     barcode = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    images = serializers.ListField(
+        child=serializers.ImageField(),
+        required=False
+    )
+    images_result = ProductImageSerializer(
+        source="product.product_images",
+        many=True,
+        read_only=True
+    )
 
     is_verified = serializers.BooleanField(required=False)
 
     def update(self, instance: Product, validated_data):
         basic_product = instance.product
+
+        images = validated_data.pop("images", None)
 
         shared_fields = [
             "category",
@@ -420,6 +447,14 @@ class ProductUpdateSerializer(serializers.Serializer):
         for field in basic_product_fields:
             if field in validated_data:
                 setattr(basic_product, field, validated_data[field])
+
+        if images is not None:
+            basic_product.product_images.all().delete()
+            for image in images:
+                ProductImage.objects.create(
+                    product=basic_product,
+                    image=image
+                )
 
         basic_product.save()
         instance.save()
