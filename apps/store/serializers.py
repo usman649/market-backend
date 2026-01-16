@@ -40,6 +40,20 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
+    
+
+class CategoryDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ("id", "name", "icon", "is_popular")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        language = 'ru'
+        if request and request.META.get('HTTP_ACCEPT_LANGUAGE') in settings.MODELTRANSLATION_LANGUAGES:
+            language = request.META.get('HTTP_ACCEPT_LANGUAGE')
+        self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 
 class CommentImageSerializer(serializers.ModelSerializer):
@@ -103,7 +117,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
-    category = serializers.CharField(source='category.name', read_only=True)
+    category = CategoryDetailSerializer()
     class Meta:
         model = Product
         fields = ['id', 'category', 'name', 'description',
