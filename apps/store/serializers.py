@@ -106,9 +106,9 @@ class ProductSerializer(serializers.ModelSerializer):
     category = serializers.CharField(source='category.name', read_only=True)
     class Meta:
         model = Product
-        fields = ['id', 'category', 'name', 'name_uz', 'name_ru', 'description', 'description_uz', 'description_ru',
-                  'amount_type', 'amount_type_uz', 'amount_type_ru', 'price', 'entry_price', 'discount', 'discount_price',
-                  'available','free_shipping', 'pickup', 'is_active', 'barcode', 'images']
+        fields = ['id', 'category', 'name', 'description',
+                  'amount_type', 'price', 'entry_price', 'discount', 'discount_price',
+                  'available', 'view_count', "flag", 'number_of_sales', 'free_shipping', 'pickup', 'is_active', 'barcode', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
