@@ -36,9 +36,9 @@ urlpatterns = [
     path('store/orders/', OrderViewSet.as_view({'get': 'get_order_list'}), name='order-list'),
 
     path('store/orders/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_object'}), name='order-object'),
+    path('store/order/detail/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
 
     path('store/orders/last/', OrderViewSet.as_view({'get': 'get_last_order'}), name='order-last'),
-    path('store/order/<int:pk>/', OrderViewSet.as_view({'get': 'get_order_item'}), name='get-order-item'),
     path('store/order/info/', OrderViewSet.as_view({'get': 'sales_info'}), name='order-info'),
 
     path('store/dashboard/cards/', OrderViewSet.as_view({'get': 'cards'}), name='card-info'),
