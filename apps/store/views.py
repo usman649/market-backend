@@ -580,10 +580,6 @@ class OrderViewSet(ViewSet):
             )
             send_telegram_message(message)
         else:
-            location_link = (
-                f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
-                f"&z=17&pt={address.longitude},{address.latitude},pm2rdm"
-            )
             message = (
                 f"💸 <b>Новый заказ!</b>\n\n"
                 f"🧾 Заказ №{order.id}\n"
