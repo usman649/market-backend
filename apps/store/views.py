@@ -562,22 +562,34 @@ class OrderViewSet(ViewSet):
         order.sale_price = sale_price
         order.save(update_fields=['total_price', 'sale_price'])
         address = order.user.user_shipping_address.filter(main_address=True).first()
-        location_link = (
-            f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
-            f"&z=17&pt={address.longitude},{address.latitude},pm2rdm"
-        )
-        message = (
-            f"💸 <b>Новый заказ!</b>\n\n"
-            f"🧾 Заказ №{order.id}\n"
-            f"💰 Сумма: {order.total_price if order.total_price else '0'} сум\n"
-            f"💳 Метод оплаты: {order.payment_method if order.payment_method else 'Нет данных'}\n"
-            f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
-            f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
-            f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
-            f"📍 Локация: {address or 'Адрес не найден'}\n"
-            f"📍 Локация на карте: <a href='{location_link}'>Открыть на карте</a>"
-        )
-        send_telegram_message(message)
+        if address:
+            location_link = (
+                f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
+                f"&z=17&pt={address.longitude},{address.latitude},pm2rdm"
+            )
+            message = (
+                f"💸 <b>Новый заказ!</b>\n\n"
+                f"🧾 Заказ №{order.id}\n"
+                f"💰 Сумма: {order.total_price if order.total_price else '0'} сум\n"
+                f"💳 Метод оплаты: {order.payment_method if order.payment_method else 'Нет данных'}\n"
+                f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
+                f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
+                f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
+                f"📍 Локация: {address or 'Адрес не найден'}\n"
+                f"📍 Локация на карте: <a href='{location_link}'>Открыть на карте</a>"
+            )
+            send_telegram_message(message)
+        else:
+            message = (
+                f"💸 <b>Новый заказ!</b>\n\n"
+                f"🧾 Заказ №{order.id}\n"
+                f"💰 Сумма: {order.total_price if order.total_price else '0'} сум\n"
+                f"💳 Метод оплаты: {order.payment_method if order.payment_method else 'Нет данных'}\n"
+                f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
+                f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
+                f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
+            )
+            send_telegram_message(message)
         return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
