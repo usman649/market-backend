@@ -390,7 +390,7 @@ class ProductViewSet(ViewSet):
     )
     def get_popular_products_list(self, request):
         products_query = Product.objects.filter(is_active=True, product__is_verified=True).order_by(
-            '-number_of_sales', '-available')
+            '-number_of_sales', '-available')[:5]
         serializer = ProductSerializer(products_query, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
