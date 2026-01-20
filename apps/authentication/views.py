@@ -220,17 +220,42 @@ class UserViewSet(ViewSet):
         responses={200: UserGetSerializer()},
         tags=['Dashboard'],
         manual_parameters=[
-            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter(
+                name='page',
+                in_=openapi.IN_QUERY,
+                description="User page",
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description="User size",
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='gender',
+                in_=openapi.IN_QUERY,
+                description="User gender",
+                type=openapi.TYPE_STRING,
+                enum=["M", "F"],
+                required=False
+            ),
+            openapi.Parameter(
+                name='search',
+                in_=openapi.IN_QUERY,
+                description="User search",
+                type=openapi.TYPE_STRING,
+            )
+
         ],
     )
     def get_user_information(self, request):
-        page = request.query_params.get('page',1)
-        size = request.query_params.get('size',20)
-        user_list = get_user_list(context={'request': request}, page=page, size=size)
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        gender = request.query_params.get('gender', None)
+        search = request.query_params.get('search',None)
+        user_list = get_user_list(context={'request': request}, page=page, size=size, gender=gender,search=search)
         return Response({'response': user_list, 'ok': True}, status=status.HTTP_200_OK)
-
-
 
     @swagger_auto_schema(
         operation_description='User Detail',
