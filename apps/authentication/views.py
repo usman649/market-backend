@@ -12,7 +12,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
-
+from apps.store.repository.get_user_information import get_user_list
 from .models import User, OTP, ChangePassword
 from .serializers import UserCreateSerializer, UserGetSerializer, UserUpdateSerializer
 from .utils import (
@@ -213,6 +213,40 @@ class UserViewSet(ViewSet):
         else:
             return Response({'result': '', 'error': serializer.errors, 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
+
+    @swagger_auto_schema(
+        operation_description='User',
+        operation_summary='User',
+        responses={200: UserGetSerializer()},
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER)
+        ],
+    )
+    def get_user_information(self, request):
+        page = request.query_params.get('page',1)
+        size = request.query_params.get('size',20)
+        q = request.query_params.get('q',None)
+        if not str(page).isdigit() or not str(size).isdigit() or not str(q).isnumeric() and q is not None:
+            return Response({'response': "", 'error': 'Parameter error', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
+        user_list = get_user_list(context={'request': request}, page=page, size=size, q=q)
+        return Response({'response': user_list, 'ok': True}, status=status.HTTP_200_OK)
+
+
+
+    @swagger_auto_schema(
+        operation_description='User Detail',
+        operation_summary='User Detail',
+        responses={200: UserGetSerializer()},
+        tags=['Dashboard']
+    )
+    def get_user_detail(self, request, pk=None):
+        user = User.objects.filter(id=pk).first()
+        serializer = UserGetSerializer(user, context={'request': request})
+        return Response(data=serializer.data, status=status.HTTP_200_OK)
 
 
 class OtpViewSet(ViewSet):
