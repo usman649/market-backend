@@ -64,6 +64,8 @@ urlpatterns = [
          name="update-basic-product"),
     path("store/basic-products/delete/<int:pk>/", BasicProductDeleteViewSet.as_view({"delete": "delete_basic_product"}),
          name="delete-basic-product"),
+    path('store/user/order/<int:pk>/',OrderViewSet.as_view({'get': 'get_user_order'}),
+         name='user-order'),
 ]
 
 urlpatterns += router.urls

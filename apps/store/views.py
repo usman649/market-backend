@@ -21,6 +21,7 @@ from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_orders import get_orders_list
+from .repository.get_user_order import get_user_order_list
 from .serializers import (
     ProductSerializer,
     ProductDetailSerializer,
@@ -871,6 +872,30 @@ class OrderViewSet(ViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_summary='Order ',
+        operation_description='User Order',
+        responses={200: OrderSerializer(many=True)},
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter('page',openapi.IN_QUERY,description='Query string',type=openapi.TYPE_INTEGER),
+            openapi.Parameter('size', openapi.IN_QUERY, description='Query string', type=openapi.TYPE_INTEGER)
+
+        ],
+
+    )
+    def get_user_order(self,request,pk=None):
+        page = request.query_params.get('page',1)
+        size = request.query_params.get('size',20)
+        order_list = get_user_order_list(context={'request': request}, page=page, size=size,pk=pk)
+        return Response(order_list, status=status.HTTP_200_OK)
+
+
+
+
+
+
 
 
 class AddProduct(ViewSet):
