@@ -4,10 +4,8 @@ from apps.authentication.serializers import UserGetSerializer
 from django.db.models import Count
 
 
-def get_user_list(context: dict, page=1, size=20, q=None):
+def get_user_list(context: dict, page=1, size=20):
     users_query = User.objects.all()
-    if q:
-        users_query = users_query.filter(id=q)
     total_count = users_query.aggregate(total_count=Count('id'))['total_count']
 
     paginator = Paginator(users_query, size)
