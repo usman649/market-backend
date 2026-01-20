@@ -879,8 +879,18 @@ class OrderViewSet(ViewSet):
         responses={200: OrderSerializer(many=True)},
         tags=['Dashboard'],
         manual_parameters=[
-            openapi.Parameter('page',openapi.IN_QUERY,description='Query string',type=openapi.TYPE_INTEGER),
-            openapi.Parameter('size', openapi.IN_QUERY, description='Query string', type=openapi.TYPE_INTEGER)
+            openapi.Parameter(
+                name ='page',
+                in_=openapi.IN_QUERY,
+                description='Order page',
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description='Order size',
+                type=openapi.TYPE_INTEGER
+            )
 
         ],
 

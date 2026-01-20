@@ -9,10 +9,7 @@ from rest_framework.response import Response
 def get_user_order_list(context:dict,page=1,size=20,pk=None):
     order_query = Order.objects.filter(user__id=pk)
     if not order_query.exists():
-        return {
-            'ok': False,
-            'error': 'Order not found',
-        }
+        return []
 
     total_count = order_query.aggregate(total_count=Count('id'))['total_count']
     paginator = Paginator(order_query,size)
