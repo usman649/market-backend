@@ -20,7 +20,7 @@ from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
 from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
-from .repository.get_orders import get_orders_list
+from .repository.get_orders import get_orders_list, get_all_orders_service
 from .repository.get_user_order import get_user_order_list
 from .serializers import (
     ProductSerializer,
@@ -901,7 +901,63 @@ class OrderViewSet(ViewSet):
         order_list = get_user_order_list(context={'request': request}, page=page, size=size,pk=pk)
         return Response(order_list, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary='All Orders',
+        operation_description='Get all orders with pagination and filters',
+        responses={200: OrderDetailSerializer(many=True)},
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='page',
+                in_=openapi.IN_QUERY,
+                description='Page number',
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description='Page size',
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='user',
+                in_=openapi.IN_QUERY,
+                description='User ID',
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='start_date',
+                in_=openapi.IN_QUERY,
+                description='Start date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='end_date',
+                in_=openapi.IN_QUERY,
+                description='End date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+        ],
+    )
+    def get_all_orders(self, request):
+        page = int(request.query_params.get('page', 1))
+        size = int(request.query_params.get('size', 20))
+        user_id = request.query_params.get('user')
+        start_date = request.query_params.get('start_date')
+        end_date = request.query_params.get('end_date')
 
+        orders = get_all_orders_service(
+            request=request,
+            page=page,
+            size=size,
+            user_id=user_id,
+            start_date=start_date,
+            end_date=end_date
+        )
+
+        return Response(orders, status=status.HTTP_200_OK)
 
 
 
