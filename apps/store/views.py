@@ -1,4 +1,3 @@
-import numpy as np
 from django.db.models import Q, F
 
 from datetime import datetime
@@ -41,7 +40,7 @@ from .serializers import (
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
-    product_ordering, search_similar_product
+    product_ordering
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
 from django.shortcuts import get_object_or_404

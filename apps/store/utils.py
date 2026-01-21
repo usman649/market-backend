@@ -1,4 +1,3 @@
-import numpy as np
 import datetime
 import random
 import string
@@ -84,26 +83,6 @@ def product_ordering(product_id: int, quantity: int):
     sale_price = (product.price - product.discount_price) * quantity
     return {'product_id': product_id, 'sale_price': sale_price, 'total_price': total_price,
             "discount_price": product.discount_price, 'price': product.price}
-
-
-def search_similar_product(pr_name, queryset):
-    queryset_array = np.array(list(queryset.lower()))
-    fix_min_length = queryset_array.size
-    product_name_array = np.array(pr_name.lower().replace('-', " ").split())
-
-    max_possibility = 0
-
-    for word in product_name_array:
-        min_length = min(len(word), len(queryset))
-        similarity = np.sum(np.array(list(word.lower()))[:min_length] == queryset_array[:min_length])
-
-        possibility = similarity / fix_min_length
-
-        if max_possibility < possibility:
-            max_possibility = possibility
-
-    if max_possibility >= 0.65:
-        return np.array([pr_name, max_possibility])
 
 
 def create_product_for_xlsx(data):
