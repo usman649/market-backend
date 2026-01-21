@@ -395,10 +395,6 @@ class ProductViewSet(ViewSet):
         serializer = ProductSerializer(products_query, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-
-
-
-
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter('page', openapi.IN_QUERY, description="page number", type=openapi.TYPE_INTEGER),
@@ -471,11 +467,10 @@ class ProductViewSet(ViewSet):
             data={'result': serializer, 'ok': True}, status=status.HTTP_200_OK
         )
 
-
     @swagger_auto_schema(
         tags=['Product']
     )
-    def most_viewed_products_list(self,request):
+    def most_viewed_products_list(self, request):
         products = Product.objects.all().order_by('-view_count')[:5]
         serializer = ProductSerializer(products, many=True, context={"request": request}).data
         return Response(data=serializer, status=status.HTTP_200_OK)
@@ -652,15 +647,12 @@ class OrderViewSet(ViewSet):
         responses={200: OrderDetailSerializer()},
         tags=['Order']
     )
-    def get_order_object(self,request,pk=None):
+    def get_order_object(self, request, pk=None):
         order = Order.objects.filter(id=pk).first()
         if not order:
-            return Response(data={'error': 'Order not found'},status=status.HTTP_404_NOT_FOUND)
+            return Response(data={'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
         serializer = OrderDetailSerializer(order, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
-
-
-
 
     @swagger_auto_schema(
         responses={200: OrderDetailSerializer()},
@@ -880,7 +872,7 @@ class OrderViewSet(ViewSet):
         tags=['Dashboard'],
         manual_parameters=[
             openapi.Parameter(
-                name ='page',
+                name='page',
                 in_=openapi.IN_QUERY,
                 description='Order page',
                 type=openapi.TYPE_INTEGER
@@ -890,15 +882,47 @@ class OrderViewSet(ViewSet):
                 in_=openapi.IN_QUERY,
                 description='Order size',
                 type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='order_status',
+                in_=openapi.IN_QUERY,
+                description='Order status',
+                type=openapi.TYPE_INTEGER,
+                enum=["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+            ),
+            openapi.Parameter(
+                name='start_date',
+                in_=openapi.IN_QUERY,
+                description='Start date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='end_date',
+                in_=openapi.IN_QUERY,
+                description='End date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='category_id',
+                in_=openapi.IN_QUERY,
+                description='Category id',
+                type=openapi.TYPE_INTEGER,
             )
-
         ],
 
     )
-    def get_user_order(self,request,pk=None):
-        page = request.query_params.get('page',1)
-        size = request.query_params.get('size',20)
-        order_list = get_user_order_list(context={'request': request}, page=page, size=size,pk=pk)
+    def get_user_order(self, request, pk=None):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        order_status = request.query_params.get('order_status')
+        start_date = request.query_params.get('start_date')
+        end_date = request.query_params.get('end_date')
+        category_id = request.query_params.get('category_id')
+        order_list = get_user_order_list(context={'request': request}, page=page, size=size, pk=pk,
+                                         order_status=order_status,
+                                         start_date=start_date, end_date=end_date, category_id=category_id)
         return Response(order_list, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -958,10 +982,6 @@ class OrderViewSet(ViewSet):
         )
 
         return Response(orders, status=status.HTTP_200_OK)
-
-
-
-
 
 
 class AddProduct(ViewSet):
