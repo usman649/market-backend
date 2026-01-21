@@ -7,7 +7,7 @@ from rest_framework.response import Response
 
 
 def get_user_order_list(context:dict,page=1,size=20,pk=None,order_status=None,start_date=None,end_date=None,category_id=None):
-    order_query = Order.objects.filter(user__id=pk)
+    order_query = Order.objects.filter(user__id=pk).order_by('-created_at')
     if not order_query.exists():
         return []
 
@@ -16,7 +16,7 @@ def get_user_order_list(context:dict,page=1,size=20,pk=None,order_status=None,st
 
     if category_id:
         order_query = order_query.filter(
-            orderitem__product__product__category_id=category_id
+            items__product__product__category_id=category_id
         ).distinct()
 
     if start_date and end_date:

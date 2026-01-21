@@ -64,7 +64,7 @@ class Category(SoftDelete):
 
 
 class BasicProduct(SoftDelete):
-    category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    category = models.ForeignKey(Category, on_delete=models.CASCADE,related_name="basic_products")
     name = models.CharField(max_length=150)
     description = models.CharField(max_length=200)
     amount_type = models.CharField(max_length=100)
@@ -250,8 +250,8 @@ class Order(SoftDelete):
 
 
 class OrderItem(SoftDelete):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE,related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE,related_name="order_items")
     price = models.FloatField(default=0)
     discount_price = models.FloatField(default=0)
     quantity = models.IntegerField(default=0)
