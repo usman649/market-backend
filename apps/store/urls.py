@@ -66,6 +66,9 @@ urlpatterns = [
          name="delete-basic-product"),
     path('store/user/order/<int:pk>/',OrderViewSet.as_view({'get': 'get_user_order'}),
          name='user-order'),
+    path('store/user/order/statics/<int:pk>/', OrderViewSet.as_view({'get': 'get_user_order_statics'}),
+         name='user-order-statics'
+         ),
     path("dashboard/store/orders", OrderViewSet.as_view({"get": "get_all_orders"}), name="order-list"),
 ]
 
