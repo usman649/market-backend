@@ -46,7 +46,7 @@ def get_user_order_list(context:dict,page=1,size=20,pk=None,order_status=None,st
         'first':not orders.has_previous(),
         'last':not orders.has_next(),
         'empty':total_count == 0,
-        'context':OrderDetailSerializer(orders,context=context,many=True).data
+        'content':OrderDetailSerializer(orders,context=context,many=True).data
 
 
     }
