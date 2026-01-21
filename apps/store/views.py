@@ -926,6 +926,86 @@ class OrderViewSet(ViewSet):
         return Response(order_list, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
+        operation_summary='Order ',
+        operation_description='User Order',
+        responses={200: OrderSerializer(many=True)},
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='order_status',
+                in_=openapi.IN_QUERY,
+                description='Order status',
+                type=openapi.TYPE_INTEGER,
+                enum=["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+            ),
+            openapi.Parameter(
+                name='start_date',
+                in_=openapi.IN_QUERY,
+                description='Start date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='end_date',
+                in_=openapi.IN_QUERY,
+                description='End date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='category_id',
+                in_=openapi.IN_QUERY,
+                description='Category id',
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+
+    )
+    def get_user_order_statistic(self, request, pk=None):
+        order_status = request.query_params.get('order_status')
+        start_date = request.query_params.get('start_date')
+        end_date = request.query_params.get('end_date')
+        category_id = request.query_params.get('category_id')
+        order_query = Order.objects.filter(user__id=pk)
+        if order_status:
+            order_query = order_query.filter(status=order_status)
+        if category_id:
+            order_query = order_query.filter(
+                items__product__product__category_id=category_id
+            ).distinct()
+        if start_date and end_date:
+            order_query = order_query.filter(
+                created_at__date__range=[start_date, end_date]
+            )
+        elif start_date:
+            order_query = order_query.filter(
+                created_at__date__gte=start_date
+            )
+        elif end_date:
+            order_query = order_query.filter(
+                created_at__date__lte=end_date
+            )
+
+        total_sum = order_query.aggregate(total_sum=Sum('total_price'))['total_sum']
+        active_orders = order_query.filter(status__in=[0,3,4,5]).count()
+        cancelled = order_query.filter(status=8).count()
+        last_order = order_query.order_by('-created_at').first()
+
+
+        response ={
+            "total_sum": total_sum,
+            "active_orders": active_orders,
+            "cancelled": cancelled,
+            "last_order_date": last_order.created_at if last_order else None,
+            "last_order": OrderDetailSerializer(last_order).data if last_order else [],
+        }
+
+
+        return Response(response, status=status.HTTP_200_OK)
+
+
+
+    @swagger_auto_schema(
         operation_summary='All Orders',
         operation_description='Get all orders with pagination and filters',
         responses={200: OrderDetailSerializer(many=True)},
