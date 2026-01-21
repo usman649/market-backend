@@ -960,14 +960,12 @@ class OrderViewSet(ViewSet):
         ],
 
     )
-    def get_user_order_statics(self, request, pk=None):
+    def get_user_order_statistic(self, request, pk=None):
         order_status = request.query_params.get('order_status')
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         category_id = request.query_params.get('category_id')
-        order_query = Order.objects.filter(user__id=pk).order_by('-created_at')
-        if not order_query.exists():
-            return []
+        order_query = Order.objects.filter(user__id=pk)
         if order_status:
             order_query = order_query.filter(status=order_status)
         if category_id:
@@ -991,14 +989,19 @@ class OrderViewSet(ViewSet):
         active_orders = order_query.filter(status__in=[0,3,4,5]).count()
         cancelled = order_query.filter(status=8).count()
         last_order = order_query.order_by('-created_at').first()
-
+        if last_order:
+            last_order_date = last_order.created_at
+            last_order = OrderDetailSerializer(last_order).data
+        else:
+            last_order_date = None
+            last_order = None
 
         response ={
             "total_sum": total_sum,
             "active_orders": active_orders,
             "cancelled": cancelled,
-            "last_order_date": last_order.created_at,
-            "last_order": OrderDetailSerializer(last_order).data,
+            "last_order_date": last_order_date,
+            "last_order": last_order,
         }
 
 
