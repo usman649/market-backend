@@ -990,29 +990,9 @@ class OrderViewSet(ViewSet):
         tags=['Dashboard'],
     )
     def get_user_last_order(self, request):
-
-        last_order_subquery = (
-            Order.objects
-            .filter(user=OuterRef('user'))
-            .order_by('-created_at')
-            .values('id')[:1]
-        )
-
-        orders = (
-            Order.objects
-            .filter(id__in=Subquery(last_order_subquery))
-            .select_related('user')
-            .order_by('-created_at')[:10]
-        )
-        data = [
-            {
-                "user": order.user,
-                "order": order
-            }
-            for order in orders
-        ]
-        serializer = UserLastOrderSerializer(data, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        last_orders = Order.objects.select_related('user').order_by('-created_at')[:10]
+        serializer = UserLastOrderSerializer(last_orders, many=True)
+        return Response(serializer.data)
 
 
 class AddProduct(ViewSet):

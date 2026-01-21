@@ -254,9 +254,17 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         representation['delivery_address'] = ShippingSerializer(instance.delivery_address, context=self.context).data
         return representation
 
-class UserLastOrderSerializer(serializers.Serializer):
+class UserLastOrderSerializer(serializers.ModelSerializer):
     user = UserGetSerializer(read_only=True)
-    order = OrderDetailSerializer(read_only=True)
+
+    class Meta:
+        model = Order
+        fields = (
+            'user', 'id', 'full_name', 'phone_number', 'type', 'delivery_address', 'total_price',
+                  'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
+                  'created_at', 'payment_method', 'courier_full_name', 'courier_phone_number', 'courier_transport',
+                  'courier_time'
+        )
 
 
 
