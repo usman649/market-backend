@@ -19,6 +19,7 @@ from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
 from .shipping.serializers import ShippingSerializer
 from ..authentication.models import User
+from ..authentication.serializers import UserGetSerializer
 
 
 # -----------------------------------------------Default serializers----------------------------------------------------
@@ -252,6 +253,11 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         representation['promo_code'] = PromoCodeSerializer(instance.promo_code, context=self.context).data
         representation['delivery_address'] = ShippingSerializer(instance.delivery_address, context=self.context).data
         return representation
+
+class UserLastOrderSerializer(serializers.Serializer):
+    user = UserGetSerializer(read_only=True)
+    order = OrderDetailSerializer(read_only=True)
+
 
 
 # ---------------------------------------- Custom serializers-----------------------------------------------------------

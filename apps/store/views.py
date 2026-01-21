@@ -1,4 +1,5 @@
 from django.db.models import Q, F
+from django.db.models import OuterRef, Subquery
 
 from datetime import datetime
 from django.contrib.postgres.search import TrigramSimilarity
@@ -36,7 +37,7 @@ from .serializers import (
     CreateProductSerializer,
     OrderInfoSerializer, OrdersTotalSerializer,
     BasicProductCreateSerializer, ProductCreateSerializer,
-    ProductUpdateSerializer,
+    ProductUpdateSerializer, UserLastOrderSerializer,
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
@@ -981,6 +982,37 @@ class OrderViewSet(ViewSet):
         )
 
         return Response(orders, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_summary='Orders',
+        operation_description='Get last order of last 10 users',
+        responses={200: UserLastOrderSerializer(many=True)},
+        tags=['Dashboard'],
+    )
+    def get_user_last_order(self, request):
+
+        last_order_subquery = (
+            Order.objects
+            .filter(user=OuterRef('user'))
+            .order_by('-created_at')
+            .values('id')[:1]
+        )
+
+        orders = (
+            Order.objects
+            .filter(id__in=Subquery(last_order_subquery))
+            .select_related('user')
+            .order_by('-created_at')[:10]
+        )
+        data = [
+            {
+                "user": order.user,
+                "order": order
+            }
+            for order in orders
+        ]
+        serializer = UserLastOrderSerializer(data, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class AddProduct(ViewSet):
