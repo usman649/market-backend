@@ -989,19 +989,14 @@ class OrderViewSet(ViewSet):
         active_orders = order_query.filter(status__in=[0,3,4,5]).count()
         cancelled = order_query.filter(status=8).count()
         last_order = order_query.order_by('-created_at').first()
-        if last_order:
-            last_order_date = last_order.created_at
-            last_order = OrderDetailSerializer(last_order).data
-        else:
-            last_order_date = None
-            last_order = None
+
 
         response ={
             "total_sum": total_sum,
             "active_orders": active_orders,
             "cancelled": cancelled,
-            "last_order_date": last_order_date,
-            "last_order": last_order,
+            "last_order_date": last_order.created_at if last_order else None,
+            "last_order": OrderDetailSerializer(last_order).data if last_order else [],
         }
 
 
