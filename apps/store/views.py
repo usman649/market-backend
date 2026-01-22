@@ -71,7 +71,7 @@ class CategoryViewSet(viewsets.ViewSet):
                 name="product_count",
                 in_=openapi.IN_QUERY,
                 description="Product count",
-                enum = ["ASC","DESC"],
+                enum = ["asc","desc"],
                 type = openapi.TYPE_STRING
 
             ),
@@ -93,9 +93,9 @@ class CategoryViewSet(viewsets.ViewSet):
         categories = categories.annotate(
             product_count=Count('products_categories'),
         )
-        if product_count == "ASC":
+        if product_count == "asc":
              categories= categories.order_by("product_count")
-        elif product_count == "DESC":
+        elif product_count == "desc":
             categories = categories.order_by("-product_count")
 
 
@@ -174,16 +174,14 @@ class ProductViewSet(ViewSet):
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
 
-        if free_shipping is not None:
-            free_shipping_bool = str(free_shipping).lower() == 'true'
-            filters &= Q(free_shipping=free_shipping_bool)
+        if free_shipping  and str(free_shipping).lower() == "true":
+            filters |= Q(free_shipping=True)
 
-        if pickup_available is not None:
-            pickup_bool = str(pickup_available).lower() == 'true'
-            filters &= Q(pickup=pickup_bool)
+        if pickup_available and str(pickup_available).lower() == "true":
+            filters |= Q(pickup=True)
 
         if flag is not None:
-            filters &= Q(flag=flag)
+            filters |= Q(flag=flag)
 
 
 
