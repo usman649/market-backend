@@ -150,6 +150,7 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('pickup_available', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_BOOLEAN),
             openapi.Parameter('flag',openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING,
                               enum=["new","sale","free_ship"]),
+            openapi.Parameter("category_id", openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
         ],
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
@@ -161,6 +162,7 @@ class ProductViewSet(ViewSet):
         free_shipping = request.query_params.get('free_shipping', None)
         pickup_available = request.query_params.get('pickup_available', None)
         flag = request.query_params.get('flag', None)
+        category_id = request.query_params.get('category_id', None)
 
         if not str(page).isdigit() or not str(size).isdigit():
             return Response({'response': "", 'error': 'Parameter error', 'ok': False},
@@ -174,14 +176,19 @@ class ProductViewSet(ViewSet):
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
 
-        if free_shipping  and str(free_shipping).lower() == "true":
-            filters |= Q(free_shipping=True)
+        if free_shipping is not None:
+            filters &= Q(free_shipping=str(free_shipping).lower() == "true")
 
-        if pickup_available and str(pickup_available).lower() == "true":
-            filters |= Q(pickup=True)
+
+        if pickup_available is not None:
+            filters &= Q(pickup=str(pickup_available).lower() == "true")
 
         if flag is not None:
-            filters |= Q(flag=flag)
+            filters &= Q(flag=flag)
+
+        if category_id is not None:
+            filters &= Q(category_id=category_id)
+
 
 
 
