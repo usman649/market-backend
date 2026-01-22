@@ -9,10 +9,10 @@ import os
 def auto_cancel_order():
     HOURS = int(os.getenv("HOURS"))
     now = datetime.now()
-    one_hour_ago = now - timedelta(hours=HOURS)
+    certain_hour_ago = now - timedelta(hours=HOURS)
 
     old_orders = Order.objects.filter(
-        created_at__lte=one_hour_ago,
+        created_at__lte=certain_hour_ago,
         status=0
     )
 
