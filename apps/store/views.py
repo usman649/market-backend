@@ -176,17 +176,18 @@ class ProductViewSet(ViewSet):
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
 
-        if free_shipping  and str(free_shipping).lower() == "true":
-            filters |= Q(free_shipping=True)
+        if free_shipping is not None:
+            filters &= Q(free_shipping=str(free_shipping).lower() == "true")
 
-        if pickup_available and str(pickup_available).lower() == "true":
-            filters |= Q(pickup=True)
+
+        if pickup_available is not None:
+            filters &= Q(pickup=str(pickup_available).lower() == "true")
 
         if flag is not None:
-            filters |= Q(flag=flag)
+            filters &= Q(flag=flag)
 
         if category_id is not None:
-            filters |= Q(category_id=category_id)
+            filters &= Q(category_id=category_id)
 
 
 
