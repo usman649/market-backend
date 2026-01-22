@@ -13,6 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+from celery.schedules import crontab
 
 load_dotenv()
 
@@ -46,6 +47,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'drf_yasg',
     'rest_framework_simplejwt',
+    "django_celery_beat",
+    "django_celery_results",
 
     # local apps
     'apps.store',
@@ -251,3 +254,16 @@ TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
 TELEGRAM_CHANNEL_ID = os.getenv('TELEGRAM_CHANNEL_ID')
 DOMAIN = os.getenv("DOMAIN")
 
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+
+CELERY_RESULT_BACKEND = "django-db"
+CELERY_TIMEZONE = "Asia/Tashkent"
+
+CELERY_BEAT_SCHEDULE = {
+    "auto-cancel-order-every-30-minutes": {
+        "task": "auto_cancel_order",
+        "schedule": crontab(minute="*/30"),
+    },
+}
