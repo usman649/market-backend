@@ -53,11 +53,28 @@ from datetime import date, timedelta
 
 
 class CategoryViewSet(viewsets.ViewSet):
-
     @swagger_auto_schema(
         manual_parameters=[
-            openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
-            openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter(
+                name ='size',
+                in_ = openapi.IN_QUERY,
+                description="Query string",
+                type=openapi.TYPE_INTEGER
+            ),
+            openapi.Parameter(
+                name='q',
+                in_=openapi.IN_QUERY,
+                description="Query string",
+                type=openapi.TYPE_STRING
+            ),
+            openapi.Parameter(
+                name="product_count",
+                in_=openapi.IN_QUERY,
+                description="Product count",
+                enum = ["ASC","DESC"],
+                type = openapi.TYPE_STRING
+
+            ),
         ],
         responses={200: CategorySerializer(many=True)},
         tags=['Category']
@@ -65,11 +82,23 @@ class CategoryViewSet(viewsets.ViewSet):
     def get_all_categories(self, request):
         query = request.GET.get('q')
         size = request.GET.get('size', None)
+        product_count = request.query_params.get('product_count', None)
         size = int(size) if size and size.isdigit() and int(size) > 0 else None
         if query == 'popular':
             categories = Category.objects.filter(is_popular=True)[:size]
         else:
             categories = Category.objects.all()[:size]
+
+
+        categories = categories.annotate(
+            product_count=Count('products_categories'),
+        )
+        if product_count == "ASC":
+             categories= categories.order_by("product_count")
+        elif product_count == "DESC":
+            categories = categories.order_by("-product_count")
+
+
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
 
@@ -117,6 +146,10 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('page', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
+            openapi.Parameter('free_shipping', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_BOOLEAN),
+            openapi.Parameter('pickup_available', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_BOOLEAN),
+            openapi.Parameter('flag',openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING,
+                              enum=["new","sale","free_ship"]),
         ],
         responses={200: ProductSerializer(many=True)},
         tags=['Product']
@@ -125,11 +158,14 @@ class ProductViewSet(ViewSet):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 10)
         query = request.query_params.get('q', None)
+        free_shipping = request.query_params.get('free_shipping', None)
+        pickup_available = request.query_params.get('pickup_available', None)
+        flag = request.query_params.get('flag', None)
 
         if not str(page).isdigit() or not str(size).isdigit():
             return Response({'response': "", 'error': 'Parameter error', 'ok': False},
                             status=status.HTTP_400_BAD_REQUEST)
-
+        filters = Q()
         if query:
             products_qs = Product.objects.annotate(
                 similarity=TrigramSimilarity('name', query)
@@ -138,18 +174,25 @@ class ProductViewSet(ViewSet):
             product_ids = list(products_qs.values_list('id', flat=True))
             filters = Q(id__in=product_ids)
 
-            products = get_product(
-                context={"request": request},
-                page=int(page),
-                filters=filters,
-                page_size=int(size)
-            )
-        else:
-            products = get_product(
-                context={"request": request},
-                page=int(page),
-                page_size=int(size)
-            )
+        if free_shipping is not None:
+            free_shipping_bool = str(free_shipping).lower() == 'true'
+            filters &= Q(free_shipping=free_shipping_bool)
+
+        if pickup_available is not None:
+            pickup_bool = str(pickup_available).lower() == 'true'
+            filters &= Q(pickup=pickup_bool)
+
+        if flag is not None:
+            filters &= Q(flag=flag)
+
+
+
+        products = get_product(
+            context={"request": request},
+            page=int(page),
+            filters=filters,
+            page_size=int(size)
+        )
 
         return Response({"result": products, 'ok': True}, status=status.HTTP_200_OK)
 
