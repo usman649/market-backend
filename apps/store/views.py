@@ -32,6 +32,8 @@ from .serializers import (
     CommentCreateSerializer,
     CategorySerializer,
     OrderDetailSerializer,
+    PromoCodeCreateSerializer,
+    PromoCodeDetailSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
     CreateProductSerializer,
@@ -1161,15 +1163,15 @@ class AddProduct(ViewSet):
 
 class PromoCodeViewSet(ViewSet):
     @swagger_auto_schema(
-        request_body=PromoCodeSerializer,
-        responses={200: PromoCodeSerializer(many=True)},
+        request_body=PromoCodeCreateSerializer,
+        responses={200: PromoCodeDetailSerializer(many=True)},
         tags=['PromoCode'],
     )
     def post(self, request):
         promocode = PromoCode.objects.filter(promocode__iexact=request.data['promocode']).exists()
         if promocode:
             return Response({"error": "promocode already exists"}, status=status.HTTP_400_BAD_REQUEST)
-        serializer = PromoCodeSerializer(data=request.data, context={'request': request})
+        serializer = PromoCodeCreateSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -1186,15 +1188,15 @@ class PromoCodeViewSet(ViewSet):
         return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
 
     @swagger_auto_schema(
-        request_body=PromoCodeSerializer,
-        responses={200: PromoCodeSerializer(many=True)},
+        request_body=PromoCodeCreateSerializer,
+        responses={200: PromoCodeDetailSerializer(many=True)},
         tags=['PromoCode'],
     )
     def patch(self, request, pk):
         promocode = PromoCode.objects.get(pk=pk)
         if not promocode:
             return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
-        serializer = PromoCodeSerializer(promocode, data=request.data, partial=True, context={'request': request})
+        serializer = PromoCodeCreateSerializer(promocode, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
@@ -1204,8 +1206,8 @@ class PromoCodeViewSet(ViewSet):
         tags=['PromoCode'],
     )
     def get(self, request):
-        promocodes = PromoCode.objects.all()
-        serializer = PromoCodeSerializer(promocodes, many=True)
+        promocodes = PromoCode.objects.prefetch_related("usages")
+        serializer = PromoCodeDetailSerializer(promocodes, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

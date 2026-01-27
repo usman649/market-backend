@@ -13,14 +13,16 @@ from .models import (
     PromoCode,
     Category,
     ProductCommentAnswer,
-    BasicProduct, PAYMENT_METHOD_CHOICES
+    BasicProduct, PAYMENT_METHOD_CHOICES,
+    PromoCodeUsage,
+    PromoCodeRule
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
 from .shipping.serializers import ShippingSerializer
 from ..authentication.models import User
 from ..authentication.serializers import UserGetSerializer
-
+from django.db import transaction
 
 # -----------------------------------------------Default serializers----------------------------------------------------
 
@@ -198,6 +200,111 @@ class PromoCodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromoCode
         fields = ('id', 'promocode', 'discount', 'start_date', 'end_date')
+
+
+class PromoCodeUsageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PromoCodeUsage
+        fields = (
+            "id",
+            "user",
+            "order",
+            "total",
+            "created_at",
+        )
+
+
+class PromoCodeDetailSerializer(serializers.ModelSerializer):
+    usages = PromoCodeUsageSerializer(many=True)
+    class Meta:
+        model = PromoCode
+        fields = ('id', 'promocode', 'max_quantity', 'current_quantity', 'discount', 'start_date', 'end_date', 'active', 'usages')
+
+
+class PromoCodeCreateSerializer(serializers.ModelSerializer):
+    products = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    categories = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+
+    class Meta:
+        model = PromoCode
+        fields = (
+            "id",
+            "promocode",
+            "max_quantity",
+            "discount",
+            "start_date",
+            "end_date",
+            "active",
+            "products",
+            "categories",
+        )
+
+    def validate(self, attrs):
+        products = attrs.get("products", [])
+        categories = attrs.get("categories", [])
+
+        if not products and not categories:
+            raise serializers.ValidationError(
+                "At least one product or category must be provided."
+            )
+        if products:
+            existing_products = set(
+                Product.objects.filter(id__in=products).values_list("id", flat=True)
+            )
+            missing_products = set(products) - existing_products
+            if missing_products:
+                raise serializers.ValidationError({
+                    "response": f"Products not found with IDs: {list(missing_products)}"
+                })
+            
+        if categories:
+            existing_categories = set(
+                Category.objects.filter(id__in=categories).values_list("id", flat=True)
+            )
+            missing_categories = set(categories) - existing_categories
+            if missing_categories:
+                raise serializers.ValidationError({
+                    "response": f"Categories not found with IDs: {list(missing_categories)}"
+                })
+
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        products = validated_data.pop("products", [])
+        categories = validated_data.pop("categories", [])
+
+        promocode = super().create(validated_data)
+
+        rules = []
+
+        for product_id in products:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promocode,
+                    product_id=product_id
+                )
+            )
+
+        for category_id in categories:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promocode,
+                    category_id=category_id
+                )
+            )
+
+        PromoCodeRule.objects.bulk_create(rules)
+
+        return promocode
 
 
 class OrderSerializer(serializers.ModelSerializer):

@@ -3,7 +3,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import Product, Order, OrderItem, Category, ProductImage, PromoCode, ProductComment, CommentImage, \
-    BasicProduct, ProductCommentAnswer
+    BasicProduct, ProductCommentAnswer, PromoCodeRule, PromoCodeUsage
 from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 
@@ -151,3 +151,39 @@ class ProductComment(CustomModelAdmin):
     list_display_links = ('id', 'comment')
     search_fields = ('id', 'comment__name', 'comment__comment')
     list_filter = ('comment__is_active',)
+
+
+@admin.register(PromoCodeRule)
+class PromoCodeRuleAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "promocode",
+        "product",
+        "category",
+        "created_at",
+    )
+    list_filter = (
+        "promocode",
+        "product",
+        "category",
+    )
+    ordering = ("-created_at",)
+
+
+@admin.register(PromoCodeUsage)
+class PromoCodeUsageAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "user",
+        "promocode",
+        "order",
+        "total",
+        "created_at",
+    )
+    list_filter = (
+        "promocode",
+        "user",
+        "order",
+        "created_at",
+    )
+    ordering = ("-created_at",)
