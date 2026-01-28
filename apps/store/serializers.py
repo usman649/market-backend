@@ -13,14 +13,16 @@ from .models import (
     PromoCode,
     Category,
     ProductCommentAnswer,
-    BasicProduct, PAYMENT_METHOD_CHOICES
+    BasicProduct, PAYMENT_METHOD_CHOICES,
+    PromoCodeUsage,
+    PromoCodeRule
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
 from .shipping.serializers import ShippingSerializer
 from ..authentication.models import User
 from ..authentication.serializers import UserGetSerializer
-
+from django.db import transaction
 
 # -----------------------------------------------Default serializers----------------------------------------------------
 
@@ -41,7 +43,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_count_product(self, instance):
         return instance.products_categories.aggregate(count=Count('id'))['count']
-    
+
 
 class CategoryDetailSerializer(serializers.ModelSerializer):
     class Meta:
@@ -119,11 +121,13 @@ class ProductImageSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
     category = CategoryDetailSerializer()
+
     class Meta:
         model = Product
         fields = ['id', 'category', 'name', 'description',
                   'amount_type', 'price', 'entry_price', 'discount', 'discount_price',
-                  'available', 'view_count', "flag", 'number_of_sales', 'free_shipping', 'pickup', 'is_active', 'barcode', 'images']
+                  'available', 'view_count', "flag", 'number_of_sales', 'free_shipping', 'pickup', 'is_active',
+                  'barcode', 'images']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -184,7 +188,7 @@ class ProductDetailSerializer(ProductSerializer):
             "description_uz": instance.description_uz,
             "description_ru": instance.description_ru,
         })
-        
+
         data['comparison_products'] = ProductSerializer(get_comparison_products(instance.name, instance.id),
                                                         many=True, context=self.context).data
         data['related_products'] = ProductSerializer(get_filter_by_order(instance.id), many=True,
@@ -198,6 +202,206 @@ class PromoCodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromoCode
         fields = ('id', 'promocode', 'discount', 'start_date', 'end_date')
+
+
+class PromoCodeUsageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PromoCodeUsage
+        fields = (
+            "id",
+            "user",
+            "order",
+            "total",
+            "created_at",
+        )
+
+
+class PromoCodeDetailSerializer(serializers.ModelSerializer):
+    usages = PromoCodeUsageSerializer(many=True)
+
+
+    class Meta:
+        model = PromoCode
+        fields = ('id',
+                  'promocode',
+                  'max_quantity',
+                  'current_quantity',
+                  'discount',
+                  'start_date',
+                  'end_date',
+                  'active',
+                  'usages',
+                  )
+
+
+
+
+class PromoCodeCreateSerializer(serializers.ModelSerializer):
+    products = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    categories = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+
+    class Meta:
+        model = PromoCode
+        fields = (
+            "id",
+            "promocode",
+            "max_quantity",
+            "discount",
+            "start_date",
+            "end_date",
+            "active",
+            "products",
+            "categories",
+        )
+
+    def validate(self, attrs):
+        products = attrs.get("products", [])
+        categories = attrs.get("categories", [])
+
+        if not products and not categories:
+            raise serializers.ValidationError(
+                "At least one product or category must be provided."
+            )
+        if products:
+            existing_products = set(
+                Product.objects.filter(id__in=products).values_list("id", flat=True)
+            )
+            missing_products = set(products) - existing_products
+            if missing_products:
+                raise serializers.ValidationError({
+                    "response": f"Products not found with IDs: {list(missing_products)}"
+                })
+
+        if categories:
+            existing_categories = set(
+                Category.objects.filter(id__in=categories).values_list("id", flat=True)
+            )
+            missing_categories = set(categories) - existing_categories
+            if missing_categories:
+                raise serializers.ValidationError({
+                    "response": f"Categories not found with IDs: {list(missing_categories)}"
+                })
+
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        products = validated_data.pop("products", [])
+        categories = validated_data.pop("categories", [])
+
+        promocode = super().create(validated_data)
+
+        rules = []
+
+        for product_id in products:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promocode,
+                    product_id=product_id
+                )
+            )
+
+        for category_id in categories:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promocode,
+                    category_id=category_id
+                )
+            )
+
+        PromoCodeRule.objects.bulk_create(rules)
+
+        return promocode
+
+
+class PromoCodeUpdateSerializer(serializers.ModelSerializer):
+    products = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    categories = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+
+    class Meta:
+        model = PromoCode
+        fields = (
+            "id",
+            "promocode",
+            "max_quantity",
+            "discount",
+            "start_date",
+            "end_date",
+            "active",
+            "products",
+            "categories",
+        )
+
+    def validate(self, attrs):
+        products = attrs.get("products", [])
+        categories = attrs.get("categories", [])
+
+        if products:
+            existing_products = set(
+                Product.objects.filter(id__in=products).values_list("id", flat=True)
+            )
+            missing_products = set(products) - existing_products
+            if missing_products:
+                raise serializers.ValidationError({
+                    "response": f"Products not found with IDs: {list(missing_products)}"
+                })
+
+        if categories:
+            existing_categories = set(
+                Category.objects.filter(id__in=categories).values_list("id", flat=True)
+            )
+            missing_categories = set(categories) - existing_categories
+            if missing_categories:
+                raise serializers.ValidationError({
+                    "response": f"Categories not found with IDs: {list(missing_categories)}"
+                })
+
+        return attrs
+
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        products = validated_data.pop("products", [])
+        categories = validated_data.pop("categories", [])
+
+        promo_code = super().update(instance,validated_data)
+        PromoCodeRule.objects.filter(promocode=promo_code).delete()
+
+        rules = []
+        for product_id in products:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promo_code,
+                    product_id=product_id,
+                )
+            )
+        for category_id in categories:
+            rules.append(
+                PromoCodeRule(
+                    promocode=promo_code,
+                    category_id=category_id,
+                )
+            )
+
+        PromoCodeRule.objects.bulk_create(rules)
+        return promo_code
+
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -254,6 +458,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         representation['delivery_address'] = ShippingSerializer(instance.delivery_address, context=self.context).data
         return representation
 
+
 class UserLastOrderSerializer(serializers.ModelSerializer):
     user = UserGetSerializer(read_only=True)
 
@@ -261,11 +466,10 @@ class UserLastOrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = (
             'user', 'id', 'full_name', 'phone_number', 'type', 'delivery_address', 'total_price',
-                  'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
-                  'created_at', 'payment_method', 'courier_full_name', 'courier_phone_number', 'courier_transport',
-                  'courier_time'
+            'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
+            'created_at', 'payment_method', 'courier_full_name', 'courier_phone_number', 'courier_transport',
+            'courier_time'
         )
-
 
 
 # ---------------------------------------- Custom serializers-----------------------------------------------------------
@@ -328,9 +532,11 @@ class CreateProductSerializer(serializers.ModelSerializer):
             'discount_price', 'number_of_sales', 'available', 'discount', 'description', 'barcode',
         )
 
+
 class OrdersTotalSerializer(serializers.ModelSerializer):
     date = serializers.DateField(required=False)
     order_total = serializers.IntegerField(required=False)
+
     class Meta:
         model = Order
         fields = ('date', 'order_total')
@@ -342,7 +548,8 @@ class BasicProductCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "category", 'name', "name_uz", "name_ru", 'description',
                   "description_uz", "description_ru", 'amount_type',
                   "amount_type_uz", "amount_type_ru", "amount_type_xlsx",
-                  "is_verified", "barcode","view_count")
+                  "is_verified", "barcode", "view_count")
+
 
 class ProductCreateSerializer(serializers.ModelSerializer):
     images = serializers.ListField(
