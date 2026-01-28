@@ -14,7 +14,17 @@ from rest_framework.viewsets import ViewSet
 from collections import defaultdict
 
 from apps.authentication.models import User
-from .models import Product, OrderItem, Order, CommentImage, Category, BasicProduct, PromoCode
+from .models import (
+    Product,
+    OrderItem,
+    Order,
+    CommentImage,
+    Category,
+    BasicProduct,
+    PromoCode,
+    PromoCodeUsage,
+    PromoCodeRule
+)
 from .repository.get_comments import get_comments
 from .repository.get_discounts import get_discounts
 from .repository.get_popular_products import get_popular_products
@@ -22,6 +32,8 @@ from .repository.get_product import get_product
 from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_orders import get_orders_list, get_all_orders_service
 from .repository.get_user_order import get_user_order_list
+from .repository.get_promo_code import get_promo_code_usage_list, get_promo_code_rule_list
+from .repository.get_category import get_category_list
 from .serializers import (
     ProductSerializer,
     ProductDetailSerializer,
@@ -38,9 +50,15 @@ from .serializers import (
     PromoCodeSerializer,
     ProductMustViewSerializer,
     CreateProductSerializer,
-    OrderInfoSerializer, OrdersTotalSerializer,
-    BasicProductCreateSerializer, ProductCreateSerializer,
-    ProductUpdateSerializer, UserLastOrderSerializer,
+    OrderInfoSerializer,
+    OrdersTotalSerializer,
+    BasicProductCreateSerializer,
+    ProductCreateSerializer,
+    ProductUpdateSerializer,
+    UserLastOrderSerializer,
+    PromoCodeUsageSerializer,
+    PromoCodeRuleSerializer
+
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
@@ -59,8 +77,8 @@ class CategoryViewSet(viewsets.ViewSet):
     @swagger_auto_schema(
         manual_parameters=[
             openapi.Parameter(
-                name ='size',
-                in_ = openapi.IN_QUERY,
+                name='size',
+                in_=openapi.IN_QUERY,
                 description="Query string",
                 type=openapi.TYPE_INTEGER
             ),
@@ -74,8 +92,8 @@ class CategoryViewSet(viewsets.ViewSet):
                 name="product_count",
                 in_=openapi.IN_QUERY,
                 description="Product count",
-                enum = ["asc","desc"],
-                type = openapi.TYPE_STRING
+                enum=["asc", "desc"],
+                type=openapi.TYPE_STRING
 
             ),
         ],
@@ -92,15 +110,13 @@ class CategoryViewSet(viewsets.ViewSet):
         else:
             categories = Category.objects.all()[:size]
 
-
         categories = categories.annotate(
             product_count=Count('products_categories'),
         )
         if product_count == "asc":
-             categories= categories.order_by("product_count")
+            categories = categories.order_by("product_count")
         elif product_count == "desc":
             categories = categories.order_by("-product_count")
-
 
         serializer = CategorySerializer(categories, many=True, context={'request': request})
         return Response({'result': serializer.data, 'ok': True}, status=status.HTTP_200_OK)
@@ -142,6 +158,37 @@ class CategoryViewSet(viewsets.ViewSet):
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        responses={200: CategorySerializer(many=True)},
+        tags=["Category"],
+        manual_parameters=[
+            openapi.Parameter(
+                name='page',
+                in_=openapi.IN_QUERY,
+                description="Category page",
+                type = openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description="Category size",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='search',
+                in_=openapi.IN_QUERY,
+                description="Category search",
+                type=openapi.TYPE_STRING,
+            )
+        ]
+
+    )
+    def get_categories_list(self,request):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        search = request.query_params.get('search', None)
+        category_list = get_category_list(context={'request': request},page=page,size=size,search=search)
+        return Response(category_list, status=status.HTTP_200_OK)
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
@@ -150,9 +197,10 @@ class ProductViewSet(ViewSet):
             openapi.Parameter('size', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
             openapi.Parameter('q', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING),
             openapi.Parameter('free_shipping', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_BOOLEAN),
-            openapi.Parameter('pickup_available', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_BOOLEAN),
-            openapi.Parameter('flag',openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING,
-                              enum=["new","sale","free_ship"]),
+            openapi.Parameter('pickup_available', openapi.IN_QUERY, description="Query string",
+                              type=openapi.TYPE_BOOLEAN),
+            openapi.Parameter('flag', openapi.IN_QUERY, description="Query string", type=openapi.TYPE_STRING,
+                              enum=["new", "sale", "free_ship"]),
             openapi.Parameter("category_id", openapi.IN_QUERY, description="Query string", type=openapi.TYPE_INTEGER),
         ],
         responses={200: ProductSerializer(many=True)},
@@ -182,7 +230,6 @@ class ProductViewSet(ViewSet):
         if free_shipping is not None:
             filters &= Q(free_shipping=str(free_shipping).lower() == "true")
 
-
         if pickup_available is not None:
             filters &= Q(pickup=str(pickup_available).lower() == "true")
 
@@ -191,9 +238,6 @@ class ProductViewSet(ViewSet):
 
         if category_id is not None:
             filters &= Q(category_id=category_id)
-
-
-
 
         products = get_product(
             context={"request": request},
@@ -1038,12 +1082,11 @@ class OrderViewSet(ViewSet):
             )
 
         total_sum = order_query.aggregate(total_sum=Sum('total_price'))['total_sum']
-        active_orders = order_query.filter(status__in=[0,3,4,5]).count()
+        active_orders = order_query.filter(status__in=[0, 3, 4, 5]).count()
         cancelled = order_query.filter(status=8).count()
         last_order = order_query.order_by('-created_at').first()
 
-
-        response ={
+        response = {
             "total_sum": total_sum,
             "active_orders": active_orders,
             "cancelled": cancelled,
@@ -1051,10 +1094,7 @@ class OrderViewSet(ViewSet):
             "last_order": OrderDetailSerializer(last_order).data if last_order else [],
         }
 
-
         return Response(response, status=status.HTTP_200_OK)
-
-
 
     @swagger_auto_schema(
         operation_summary='All Orders',
@@ -1205,11 +1245,126 @@ class PromoCodeViewSet(ViewSet):
     @swagger_auto_schema(
         responses={200: PromoCodeSerializer(many=True)},
         tags=['PromoCode'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='search',
+                in_=openapi.IN_QUERY,
+                description='Promocode search',
+                type=openapi.TYPE_STRING
+            ),
+            openapi.Parameter(
+                name='start_date',
+                in_=openapi.IN_QUERY,
+                description='Start date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='end_date',
+                in_=openapi.IN_QUERY,
+                description='End date (YYYY-MM-DD)',
+                type=openapi.TYPE_STRING,
+                format='date'
+            ),
+            openapi.Parameter(
+                name='min',
+                in_=openapi.IN_QUERY,
+                description='Minimum Discount',
+                type=openapi.TYPE_INTEGER,
+
+            ),
+            openapi.Parameter(
+                name='max',
+                in_=openapi.IN_QUERY,
+                description='Maximum Discount',
+                type=openapi.TYPE_INTEGER,
+            ),
+        ]
     )
     def get(self, request):
+        search = request.query_params.get('search',None)
+        start_date = request.query_params.get('start_date',None)
+        end_date = request.query_params.get('end_date',None)
+        min = request.query_params.get('min',None)
+        max = request.query_params.get('max',None)
+
         promocodes = PromoCode.objects.prefetch_related("usages")
+
+        if start_date :
+            promocodes = promocodes.filter(start_date__gte=start_date)
+        if end_date :
+            promocodes = promocodes.filter(end_date__lte=end_date)
+        if min is not None and max is not None:
+            promocodes = promocodes.filter(discount__gte=min,discount__lte=max)
+        if search:
+            promocodes = promocodes.annotate(
+                similarity=TrigramSimilarity("promocode",search)
+            ).filter(similarity__gte=0.08)
+
         serializer = PromoCodeDetailSerializer(promocodes, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeDetailSerializer(many=True)},
+        tags=['PromoCode'],
+    )
+    def get_promo_code(self, request, pk=None):
+        promocode = PromoCode.objects.filter(id=pk).first()
+        if not promocode:
+            return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = PromoCodeDetailSerializer(promocode, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeDetailSerializer(many=True)},
+        tags=['PromoCode'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='page',
+                in_=openapi.IN_QUERY,
+                description='Promocode page',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description='Promocode size',
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+    )
+    def get_promo_code_usage(self, request, pk=None):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        promocode_list = get_promo_code_usage_list(context={'request': request}, page=page, size=size, pk=pk)
+        return Response(promocode_list, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        responses={200: PromoCodeRuleSerializer(many=True)},
+        tags=['PromoCode'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='page',
+                in_=openapi.IN_QUERY,
+                description='Promocode page',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description='Promocode size',
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+    )
+    def get_promo_code_rules(self, request, pk=None):
+        page = request.query_params.get('page', 1)
+        size = request.query_params.get('size', 20)
+        promocode_list = get_promo_code_rule_list(context={'request': request}, page=page, size=size, pk=pk)
+        return Response(promocode_list, status=status.HTTP_200_OK)
+
+
+
 
 
 class ProductCreateViewSet(ViewSet):
