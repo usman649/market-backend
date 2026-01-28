@@ -34,6 +34,7 @@ from .serializers import (
     OrderDetailSerializer,
     PromoCodeCreateSerializer,
     PromoCodeDetailSerializer,
+    PromoCodeUpdateSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
     CreateProductSerializer,
@@ -1188,7 +1189,7 @@ class PromoCodeViewSet(ViewSet):
         return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
 
     @swagger_auto_schema(
-        request_body=PromoCodeCreateSerializer,
+        request_body=PromoCodeUpdateSerializer,
         responses={200: PromoCodeDetailSerializer(many=True)},
         tags=['PromoCode'],
     )
@@ -1196,7 +1197,7 @@ class PromoCodeViewSet(ViewSet):
         promocode = PromoCode.objects.get(pk=pk)
         if not promocode:
             return Response({'result': 'promocode not found'}, status=status.HTTP_404_NOT_FOUND)
-        serializer = PromoCodeCreateSerializer(promocode, data=request.data, partial=True, context={'request': request})
+        serializer = PromoCodeUpdateSerializer(promocode, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
