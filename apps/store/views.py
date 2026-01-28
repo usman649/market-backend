@@ -1091,7 +1091,7 @@ class OrderViewSet(ViewSet):
             "active_orders": active_orders,
             "cancelled": cancelled,
             "last_order_date": last_order.created_at if last_order else None,
-            "last_order": OrderDetailSerializer(last_order).data if last_order else [],
+            "last_order": OrderDetailSerializer(last_order).data if last_order else None,
         }
 
         return Response(response, status=status.HTTP_200_OK)

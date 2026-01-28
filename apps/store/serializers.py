@@ -226,14 +226,16 @@ class PromoCodeUsageSerializer(serializers.ModelSerializer):
             "created_at",
         )
 class PromoCodeRuleSerializer(serializers.ModelSerializer):
+    product = ProductSerializer(read_only=True)
+    category = CategorySerializer(read_only=True)
     class Meta:
         model = PromoCodeRule
         fields = (
             "id",
             "promocode",
+            "created_at",
             "product",
             "category",
-            "created_at",
         )
 
 class PromoCodeDetailSerializer(serializers.ModelSerializer):
@@ -251,6 +253,7 @@ class PromoCodeDetailSerializer(serializers.ModelSerializer):
                   'end_date',
                   'active',
                   'usages',
+
                   )
 
 
