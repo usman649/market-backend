@@ -9,6 +9,7 @@ router = routers.DefaultRouter()
 
 urlpatterns = [
     path('category/', CategoryViewSet.as_view({'get': 'get_all_categories', "post": "post"})),
+    path('category/list/',CategoryViewSet.as_view({'get': 'get_categories_list'}),name='category-list'),
     path("category/<int:pk>/", CategoryViewSet.as_view({'patch': 'patch', 'delete': 'delete'})),
     path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),
     path('store/products/discount/', ProductViewSet.as_view({'get': 'get_discount_product'})),
@@ -46,11 +47,23 @@ urlpatterns = [
     # monthly orders' count with filter
     path('store/order/total/price/', OrderViewSet.as_view({'get': 'dashboard_order_total_price'}),
          name='total order price'),
-    path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}), name='add-product'),
-    path('store/promocode/create/', PromoCodeViewSet.as_view({'post': 'post'}), name='promocode-create'),
-    path('store/promocode/delete/<int:pk>/', PromoCodeViewSet.as_view({'delete': 'delete'}), name='promocode-delete'),
-    path('store/promocode/update/<int:pk>/', PromoCodeViewSet.as_view({'patch': 'patch'}), name='promocode-update'),
-    path('store/promocode/', PromoCodeViewSet.as_view({'get': 'get'}), name='promocode-get'),
+    path('store/create/product_xlsx/', AddProduct.as_view({'post': 'add_product'}),
+         name='add-product'),
+    path('store/promocode/create/', PromoCodeViewSet.as_view({'post': 'post'}),
+         name='promocode-create'),
+    path('store/promocode/delete/<int:pk>/', PromoCodeViewSet.as_view({'delete': 'delete'}),
+         name='promocode-delete'),
+    path('store/promocode/update/<int:pk>/', PromoCodeViewSet.as_view({'patch': 'patch'}),
+         name='promocode-update'),
+    path('store/promocode/', PromoCodeViewSet.as_view({'get': 'get'}),
+         name='promocode-get'),
+    path('store/promocode/<int:pk>/',PromoCodeViewSet.as_view({'get': 'get_promo_code'}),
+         name='promocode-get-detail'),
+    path('store/promocode/<int:pk>/usage/', PromoCodeViewSet.as_view({'get': 'get_promo_code_usage'}),
+         name='get-promocode-usage'),
+    path('store/promocode/<int:pk>/rules/', PromoCodeViewSet.as_view({'get': 'get_promo_code_rules'}),
+         name='get-promocode-rules'),
+
 
     path("store/products/create/", ProductCreateViewSet.as_view({"post": "create_product"}), name="create-product"),
     path("store/products/update/<int:pk>/", ProductUpdateViewSet.as_view({"patch": "update_product"}),

@@ -203,8 +203,19 @@ class PromoCodeSerializer(serializers.ModelSerializer):
         model = PromoCode
         fields = ('id', 'promocode', 'discount', 'start_date', 'end_date')
 
+class OrderSerializer(serializers.ModelSerializer):
+    promo_code = PromoCodeSerializer(read_only=True)
+
+    class Meta:
+        model = Order
+        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
+                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
+                  'payment_method')
+
 
 class PromoCodeUsageSerializer(serializers.ModelSerializer):
+    user = UserGetSerializer(read_only=True)
+    order = OrderSerializer(read_only=True)
     class Meta:
         model = PromoCodeUsage
         fields = (
@@ -214,7 +225,16 @@ class PromoCodeUsageSerializer(serializers.ModelSerializer):
             "total",
             "created_at",
         )
-
+class PromoCodeRuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PromoCodeRule
+        fields = (
+            "id",
+            "promocode",
+            "product",
+            "category",
+            "created_at",
+        )
 
 class PromoCodeDetailSerializer(serializers.ModelSerializer):
     usages = PromoCodeUsageSerializer(many=True)
@@ -404,14 +424,7 @@ class PromoCodeUpdateSerializer(serializers.ModelSerializer):
 
 
 
-class OrderSerializer(serializers.ModelSerializer):
-    promo_code = PromoCodeSerializer(read_only=True)
 
-    class Meta:
-        model = Order
-        fields = ('id', 'user', 'full_name', 'phone_number', 'type', 'delivery_address',
-                  'total_price', 'sale_price', 'sale_price_promo_code', 'delivery_price', 'status', 'promo_code',
-                  'payment_method')
 
 
 class OrderInfoSerializer(serializers.ModelSerializer):
