@@ -11,7 +11,6 @@ from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from django.db import transaction
 from apps.authentication.models import User
 from .models import (
     Product,
