@@ -12,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from apps.authentication.models import User
+from django.utils import timezone
 from .models import (
     Product,
     OrderItem,
@@ -164,7 +165,7 @@ class CategoryViewSet(viewsets.ViewSet):
                 name='page',
                 in_=openapi.IN_QUERY,
                 description="Category page",
-                type = openapi.TYPE_INTEGER,
+                type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
                 name='size',
@@ -181,12 +182,13 @@ class CategoryViewSet(viewsets.ViewSet):
         ]
 
     )
-    def get_categories_list(self,request):
+    def get_categories_list(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 20)
         search = request.query_params.get('search', None)
-        category_list = get_category_list(context={'request': request},page=page,size=size,search=search)
+        category_list = get_category_list(context={'request': request}, page=page, size=size, search=search)
         return Response(category_list, status=status.HTTP_200_OK)
+
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
@@ -590,33 +592,41 @@ class CheckPromoCodeView(ViewSet):
         user = request.user
 
         if not user.is_authenticated:
-            return Response({'result': '', 'error': 'User not logged in', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'result': '', 'error': 'User not logged in', 'ok': False},
+                            status=status.HTTP_401_UNAUTHORIZED)
 
         product = Product.objects.filter(id=product_id).first()
         if not product:
-            return Response({'result': '', 'error': 'Product id is required', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Product id is required', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         promo = PromoCode.objects.filter(promocode=promo_code).first()
 
         if not promo_code:
-            return Response({'result': '', 'error': 'Promo code is required', 'ok': False},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code is required', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         if not promo.active:
-            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         today = timezone.now().date()
 
         if today < promo.start_date:
-            return Response({'result': '', 'error': 'Promo code is not started', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code is not started', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         if today > promo.end_date:
-            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         if promo.current_quantity >= promo.max_quantity:
-            return Response({'result': '', 'error': 'Promo code is not available', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code is not available', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         if PromoCodeUsage.objects.filter(user=user.id, promocode=promo).exists():
-            return Response({'result': '', 'error': 'Promo code already exists', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'result': '', 'error': 'Promo code already exists', 'ok': False},
+                            status=status.HTTP_400_BAD_REQUEST)
 
         rules = PromoCodeRule.objects.filter(promocode=promo)
         if rules.exists():
@@ -625,15 +635,14 @@ class CheckPromoCodeView(ViewSet):
             ).exists()
 
             if not is_valid_rule:
-                return Response({'result': '', 'error': 'Promo code is not valid', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-
+                return Response({'result': '', 'error': 'Promo code is not valid', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
 
         promo.current_quantity += 1
         if promo.current_quantity == promo.max_quantity:
             promo.active = False
             promo.save()
         promo.save()
-
 
         PromoCodeUsage.objects.create(
             user=user,
@@ -645,10 +654,6 @@ class CheckPromoCodeView(ViewSet):
             'result': serializer.data,
             'ok': True,
         }, status=status.HTTP_200_OK)
-
-
-
-
 
 
 class OrderViewSet(ViewSet):
@@ -868,13 +873,56 @@ class OrderViewSet(ViewSet):
         tags=['Dashboard']
     )
     def cards(self, request):
+        now = timezone.now()
+        current_week, current_year = now.isocalendar()[1], now.year
+
+        last_week, last_week_year = current_week - 1, current_year
+        if last_week == 0:
+            last_week, last_week_year = 52, current_year - 1
+
+        this_week_qs = PromoCodeUsage.objects.filter(
+            created_at__week=current_week,
+            created_at__year=current_year
+        )
+        last_week_qs = PromoCodeUsage.objects.filter(
+            created_at__week=last_week,
+            created_at__year=last_week_year
+        )
+
+        def pct(this, last):
+            return round(((this - last) / last) * 100, 2) if last else (100 if this else 0)
+
+        this_users = this_week_qs.aggregate(Count('user', distinct=True))['user__count']
+        last_users = last_week_qs.aggregate(Count('user', distinct=True))['user__count']
+
+        this_orders = this_week_qs.aggregate(Count('order', distinct=True))['order__count']
+        last_orders = last_week_qs.aggregate(Count('order', distinct=True))['order__count']
+
+        this_products = this_week_qs.aggregate(
+            Count('promocode__promocoderule__product', distinct=True)
+        )['promocode__promocoderule__product__count']
+        last_products = last_week_qs.aggregate(
+            Count('promocode__promocoderule__product', distinct=True)
+        )['promocode__promocoderule__product__count']
+
+        this_sales = this_week_qs.aggregate(Sum('order__total_price'))['order__total_price__sum'] or 0
+        last_sales = last_week_qs.aggregate(Sum('order__total_price'))['order__total_price__sum'] or 0
+
         result = {
-            "usersCount": User.objects.count(),
-            "productsCount": Product.objects.count(),
-            "ordersCount": Order.objects.count(),
-            "totalSales": Order.objects.all().aggregate(total_price=Sum('total_price'))['total_price']
+            "user": this_users,
+            "userPercentage": pct(this_users, last_users),
+
+            "order": this_orders,
+            "orderPercentage": pct(this_orders, last_orders),
+
+            "product": this_products,
+            "productPercentage": pct(this_products, last_products),
+
+            "totalSales": this_sales,
+            "totalSalesPercentage": pct(this_sales, last_sales),
         }
-        return Response(data=result, status=status.HTTP_200_OK)
+
+        return Response(result, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary='Orders',
@@ -1336,26 +1384,26 @@ class PromoCodeViewSet(ViewSet):
         ]
     )
     def get(self, request):
-        search = request.query_params.get('search',None)
-        start_date = request.query_params.get('start_date',None)
-        end_date = request.query_params.get('end_date',None)
-        min = request.query_params.get('min',None)
-        max = request.query_params.get('max',None)
+        search = request.query_params.get('search', None)
+        start_date = request.query_params.get('start_date', None)
+        end_date = request.query_params.get('end_date', None)
+        min = request.query_params.get('min', None)
+        max = request.query_params.get('max', None)
 
         promocodes = PromoCode.objects.annotate(usages_count=Count('usages'))
 
-        if start_date :
+        if start_date:
             promocodes = promocodes.filter(start_date__gte=start_date)
-        if end_date :
+        if end_date:
             promocodes = promocodes.filter(end_date__lte=end_date)
         if min is not None and max is not None:
-            promocodes = promocodes.filter(discount__gte=min,discount__lte=max)
+            promocodes = promocodes.filter(discount__gte=min, discount__lte=max)
         if search:
             promocodes = promocodes.annotate(
-                similarity=TrigramSimilarity("promocode",search)
+                similarity=TrigramSimilarity("promocode", search)
             ).filter(similarity__gte=0.08)
 
-        serializer = PromoCodeDetailSerializer(promocodes, many=True,context={'request': request})
+        serializer = PromoCodeDetailSerializer(promocodes, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -1416,9 +1464,6 @@ class PromoCodeViewSet(ViewSet):
         size = request.query_params.get('size', 20)
         promocode_list = get_promo_code_rule_list(context={'request': request}, page=page, size=size, pk=pk)
         return Response(promocode_list, status=status.HTTP_200_OK)
-
-
-
 
 
 class ProductCreateViewSet(ViewSet):
