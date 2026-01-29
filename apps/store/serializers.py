@@ -19,6 +19,7 @@ from .models import (
 )
 from .repository.get_comparison_products import get_comparison_products
 from .repository.get_filter_by_order import get_filter_by_order
+from .shipping.models import ShippingAddress
 from .shipping.serializers import ShippingSerializer
 from ..authentication.models import User
 from ..authentication.serializers import UserGetSerializer
@@ -459,11 +460,15 @@ class PromoCodeUpdateSerializer(serializers.ModelSerializer):
 
 
 
-
+class ShippingAddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ShippingAddress
+        fields = ('id', 'address', 'address_name', 'apartment', 'entrance', 'floor', 'latitude', 'longitude', 'main_address')
 
 
 class OrderInfoSerializer(serializers.ModelSerializer):
     promo_code = PromoCodeSerializer(read_only=True)
+    delivery_address = ShippingAddressSerializer(read_only=True)
 
     class Meta:
         model = Order
