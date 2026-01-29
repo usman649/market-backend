@@ -239,22 +239,54 @@ class PromoCodeRuleSerializer(serializers.ModelSerializer):
         )
 
 class PromoCodeDetailSerializer(serializers.ModelSerializer):
-    usages = PromoCodeUsageSerializer(many=True)
-
+    usages_count = serializers.IntegerField(read_only=True)
+    products = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
 
     class Meta:
         model = PromoCode
-        fields = ('id',
-                  'promocode',
-                  'max_quantity',
-                  'current_quantity',
-                  'discount',
-                  'start_date',
-                  'end_date',
-                  'active',
-                  'usages',
+        fields = (
+            'id',
+            'promocode',
+            'max_quantity',
+            'current_quantity',
+            'discount',
+            'start_date',
+            'end_date',
+            'active',
+            'usages_count',
+            'products',
+            'categories',
 
-                  )
+        )
+
+
+
+    def get_products(self, obj):
+        request = self.context.get('request')
+        products = (
+            Product.objects
+            .filter(promocoderule__promocode=obj, promocoderule__product__isnull=False)
+            .distinct()
+        )
+        return ProductSerializer(
+            products,
+            many=True,
+            context={'request': request}
+        ).data
+
+    def get_categories(self, obj):
+        request = self.context.get('request')
+        categories = (
+            Category.objects
+            .filter(promocoderule__promocode=obj, promocoderule__category__isnull=False)
+            .distinct()
+        )
+        return CategorySerializer(
+            categories,
+            many=True,
+            context={'request': request}
+        ).data
 
 
 

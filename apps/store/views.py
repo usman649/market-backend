@@ -1288,7 +1288,7 @@ class PromoCodeViewSet(ViewSet):
         min = request.query_params.get('min',None)
         max = request.query_params.get('max',None)
 
-        promocodes = PromoCode.objects.prefetch_related("usages")
+        promocodes = PromoCode.objects.annotate(usages_count=Count('usages'))
 
         if start_date :
             promocodes = promocodes.filter(start_date__gte=start_date)
@@ -1301,7 +1301,7 @@ class PromoCodeViewSet(ViewSet):
                 similarity=TrigramSimilarity("promocode",search)
             ).filter(similarity__gte=0.08)
 
-        serializer = PromoCodeDetailSerializer(promocodes, many=True)
+        serializer = PromoCodeDetailSerializer(promocodes, many=True,context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
