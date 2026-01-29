@@ -589,70 +589,48 @@ class CheckPromoCodeView(ViewSet):
     def check_promo_code(self, request):
         promo_code_str = request.data.get('promo_code')
         product_ids = request.data.get('product_ids', [])
-        user = request.user
 
-        if not user.is_authenticated:
-            return Response({'result': '', 'error': 'User not logged in', 'ok': False},
-                            status=status.HTTP_401_UNAUTHORIZED)
+        promocode = PromoCode.objects.filter(promocode=promo_code_str).first()
+        if not promocode:
+            return Response({'result': '', 'error': 'Promo code not found', 'ok': False, 'type': 'promocode_not_found'}, status=status.HTTP_404_NOT_FOUND)
 
-        if not promo_code_str:
-            return Response({'result': '', 'error': 'Promo code is required', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        if not promocode.active:
+            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False, 'type': 'promocode_is_not_active'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not product_ids or not isinstance(product_ids, list):
-            return Response({'result': '', 'error': 'Product IDs list is required', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        now = datetime.now().date()
+        if not promocode.start_date <= now < promocode.end_date:
+            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False, 'type': 'promocode_is_expired'}, status=status.HTTP_400_BAD_REQUEST)
 
-        promo = PromoCode.objects.filter(promocode=promo_code_str).first()
-        if not promo:
-            return Response({'result': '', 'error': 'Promo code not found', 'ok': False},
-                            status=status.HTTP_404_NOT_FOUND)
+        if promocode.current_quantity >= promocode.max_quantity:
+            return Response({'result': '', 'error': 'Promo code limit is up', 'ok': False, 'type': 'promocode_limit_is_up'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not promo.active:
-            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        rules = PromoCodeRule.objects.filter(promocode=promocode)
 
-        today = timezone.now().date()
-        if today < promo.start_date:
-            return Response({'result': '', 'error': 'Promo code has not started yet', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        response = []
 
-        if today > promo.end_date:
-            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        for product in product_ids:
+            is_valid_for_product = False
 
-        if PromoCodeUsage.objects.filter(user=user, promocode=promo).exists():
-            return Response({'result': '', 'error': 'You have already used this promo code', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+            for rule in rules:
+                if rule.product and rule.product_id == product:
+                    is_valid_for_product = True
+                    response.append({
+                        'product_id': product,
+                        'is_used': True
+                    })
 
-        products = Product.objects.filter(id__in=product_ids)
-        if not products.exists():
-            return Response({'result': '', 'error': 'No valid products found', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+            if not is_valid_for_product:
+                response.append({
+                    'product_id': product,
+                    'is_used': False
+                })
 
-        rules = PromoCodeRule.objects.filter(promocode=promo)
-        if rules.exists():
-            is_valid_rule = False
-            for product in products:
-                if rules.filter(Q(product=product) | Q(category=product.category)).exists():
-                    is_valid_rule = True
-                    break
-
-            if not is_valid_rule:
-                return Response({'result': '', 'error': 'Promo code is not valid for these products', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-
-        promo.current_quantity += 1
-        if promo.current_quantity >= promo.max_quantity:
-            promo.active = False
-        promo.save()
-
-        PromoCodeUsage.objects.create(user=user, promocode=promo)
-
-        serializer = PromoCodeSerializer(promo, context={"request": request})
+        serializer = PromoCodeSerializer(promocode, context={"request": request})
         return Response({
-            'result': serializer.data,
+            'response': response,
+            'promo_code': serializer.data,
             'ok': True,
+            'type': 'promocode_success'
         }, status=status.HTTP_200_OK)
 
 
