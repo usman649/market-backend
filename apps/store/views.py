@@ -1,6 +1,6 @@
 from django.db.models import Q, F
 from django.db.models import OuterRef, Subquery
-
+from django.utils import timezone
 from datetime import datetime
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q, F, Sum, Count
@@ -11,8 +11,7 @@ from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from collections import defaultdict
-
+from django.db import transaction
 from apps.authentication.models import User
 from .models import (
     Product,
@@ -578,23 +577,79 @@ class CheckPromoCodeView(ViewSet):
             properties={
                 'promo_code': openapi.Schema(type=openapi.TYPE_STRING,
                                              description='Promo code for the'),
+                'product_id': openapi.Schema(type=openapi.TYPE_INTEGER,
+                                             description='Product ID for which the promo code is needed'),
             },
             required=['promo_code'],
         ),
         responses={200: openapi.Response(description='Active promo code')},
-        tags=['Product']
+        tags=['PromoCode']
     )
     def check_promo_code(self, request):
-        promo_code = request.data.get('promo_code')
-        if promo_code is not None:
-            promo_code = price_with_discount_promocode(promo_code)
-            if not promo_code['ok']:
-                return Response({'result': '', 'error': promo_code['response'], 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-            else:
-                return Response(
-                    {'result': PromoCodeSerializer(promo_code["data"], context={"request": request}).data, 'ok': True},
-                    status=status.HTTP_200_OK)
+        promo_code = request.data['promo_code']
+        product_id = request.data['product_id']
+        user = request.user
+
+        if not user.is_authenticated:
+            return Response({'result': '', 'error': 'User not logged in', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+
+        product = Product.objects.filter(id=product_id).first()
+        if not product:
+            return Response({'result': '', 'error': 'Product id is required', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        promo = PromoCode.objects.filter(promocode=promo_code).first()
+
+        if not promo_code:
+            return Response({'result': '', 'error': 'Promo code is required', 'ok': False},status=status.HTTP_400_BAD_REQUEST)
+
+        if not promo.active:
+            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        today = timezone.now().date()
+
+        if today < promo.start_date:
+            return Response({'result': '', 'error': 'Promo code is not started', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        if today > promo.end_date:
+            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        if promo.current_quantity >= promo.max_quantity:
+            return Response({'result': '', 'error': 'Promo code is not available', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        if PromoCodeUsage.objects.filter(user=user.id, promocode=promo).exists():
+            return Response({'result': '', 'error': 'Promo code already exists', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+        rules = PromoCodeRule.objects.filter(promocode=promo)
+        if rules.exists():
+            is_valid_rule = rules.filter(
+                Q(product=product) | Q(category=product.category)
+            ).exists()
+
+            if not is_valid_rule:
+                return Response({'result': '', 'error': 'Promo code is not valid', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
+
+
+        promo.current_quantity += 1
+        if promo.current_quantity == promo.max_quantity:
+            promo.active = False
+            promo.save()
+        promo.save()
+
+
+        PromoCodeUsage.objects.create(
+            user=user,
+            promocode=promo,
+        )
+
+        serializer = PromoCodeSerializer(promo, context={"request": request})
+        return Response({
+            'result': serializer.data,
+            'ok': True,
+        }, status=status.HTTP_200_OK)
+
+
+
+
 
 
 class OrderViewSet(ViewSet):
