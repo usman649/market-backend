@@ -286,7 +286,7 @@ class PromoCode(SoftDelete):
 
 
 class PromoCodeRule(SoftDelete):
-    promocode = models.ForeignKey(PromoCode, on_delete=models.CASCADE)
+    promocode = models.ForeignKey(PromoCode, on_delete=models.CASCADE, related_name="rules")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True)
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True)
 
