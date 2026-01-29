@@ -6,8 +6,7 @@ from django.db.models import Count
 
 def get_promo_code_usage_list(context:dict,page=1,size=20,pk=None):
     promocode_query = PromoCodeUsage.objects.filter(promocode__id=pk).order_by('-created_at')
-    if not  promocode_query:
-        return  []
+
 
     total_count = promocode_query.aggregate(total_count=Count("id"))["total_count"]
     paginator = Paginator(promocode_query,size)
@@ -31,8 +30,6 @@ def get_promo_code_usage_list(context:dict,page=1,size=20,pk=None):
 
 def get_promo_code_rule_list(context:dict,page=1,size=20,pk=None):
     promocode_query = PromoCodeRule.objects.filter(promocode__id=pk).order_by('-created_at')
-    if not promocode_query:
-        return []
     total_count = promocode_query.aggregate(total_count=Count("id"))["total_count"]
     paginator = Paginator(promocode_query,size)
     promocode = paginator.get_page(page)

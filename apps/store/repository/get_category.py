@@ -8,8 +8,7 @@ from django.contrib.postgres.search import TrigramSimilarity
 
 def get_category_list(context:dict,page=1,size=20,search=None):
     category_query = Category.objects.all()
-    if not category_query:
-        return []
+
     if search:
         category_query = category_query.annotate(
             similarity=TrigramSimilarity('name', search)
