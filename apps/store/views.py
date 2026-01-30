@@ -605,23 +605,21 @@ class CheckPromoCodeView(ViewSet):
             return Response({'result': '', 'error': 'Promo code limit is up', 'ok': False, 'type': 'promocode_limit_is_up'}, status=status.HTTP_400_BAD_REQUEST)
 
         rules = PromoCodeRule.objects.filter(promocode=promocode)
-
         response = []
-
-        for product in product_ids:
+        for products in product_ids:
+            product = Product.objects.filter(id=products).first()
             is_valid_for_product = False
-
             for rule in rules:
-                if rule.product and rule.product_id == product:
+                if rule.product and rule.product_id == product or rule.category and rule.category_id == product.category_id:
                     is_valid_for_product = True
                     response.append({
-                        'product_id': product,
+                        'product_id': product.id,
                         'is_used': True
                     })
 
             if not is_valid_for_product:
                 response.append({
-                    'product_id': product,
+                    'product_id': product.id,
                     'is_used': False
                 })
 
