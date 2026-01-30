@@ -60,7 +60,7 @@ from .serializers import (
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
-    product_ordering
+    product_ordering, get_percent_diff, get_ranges
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -862,16 +862,84 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary='Cards',
         operation_description='Sale Info Cards',
-        tags=['Dashboard']
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='time',
+                in_=openapi.IN_QUERY,
+                description='Statistics filter by time',
+                type=openapi.TYPE_STRING,
+            ),
+        ]
     )
     def cards(self, request):
-        result = {
-            "usersCount": User.objects.count(),
-            "productsCount": Product.objects.count(),
-            "ordersCount": Order.objects.count(),
-            "totalSales": Order.objects.all().aggregate(total_price=Sum('total_price'))['total_price']
-        }
-        return Response(data=result, status=status.HTTP_200_OK)
+        time_filter = request.query_params.get("time")
+
+        ranges = get_ranges(time_filter)
+
+        if not ranges[0]:
+            orders_qs = Order.objects.all()
+            return Response({
+                "usersCount": {
+                    "count": User.objects.count(),
+                    "percent": 0
+                },
+                "productsCount": {
+                    "count": Product.objects.count(),
+                    "percent": 0
+                },
+                "ordersCount": {
+                    "count": orders_qs.count(),
+                    "percent": 0
+                },
+                "totalSales": {
+                    "count": orders_qs.aggregate(total=Sum("total_price"))["total"] or 0,
+                    "percent": 0
+                },
+                "promocodeCount": {
+                    "count": PromoCodeUsage.objects.count(),
+                    "percent": 0
+                }
+            })
+
+        current_start, current_end, prev_start, prev_end = ranges
+
+        users_current = User.objects.filter(created_at__range=(current_start, current_end)).count()
+        products_current = Product.objects.filter(created_at__range=(current_start, current_end)).count()
+        orders_current_qs = Order.objects.filter(created_at__range=(current_start, current_end))
+        orders_current = orders_current_qs.count()
+        sales_current = orders_current_qs.aggregate(total=Sum("total_price"))["total"] or 0
+        promocode_usages_current = PromoCodeUsage.objects.filter(created_at__range=(current_start, current_end)).count()
+
+        users_prev = User.objects.filter(created_at__range=(prev_start, prev_end)).count()
+        products_prev = Product.objects.filter(created_at__range=(prev_start, prev_end)).count()
+        orders_prev_qs = Order.objects.filter(created_at__range=(prev_start, prev_end))
+        orders_prev = orders_prev_qs.count()
+        sales_prev = orders_prev_qs.aggregate(total=Sum("total_price"))["total"] or 0
+        promocode_usages_prev = PromoCodeUsage.objects.filter(created_at__range=(prev_start, prev_end)).count()
+
+        return Response({
+            "usersCount": {
+                "count": users_current,
+                "percent": get_percent_diff(users_current, users_prev)
+            },
+            "productsCount": {
+                "count": products_current,
+                "percent": get_percent_diff(products_current, products_prev)
+            },
+            "ordersCount": {
+                "count": orders_current,
+                "percent": get_percent_diff(orders_current, orders_prev)
+            },
+            "totalSales": {
+                "count": sales_current,
+                "percent": get_percent_diff(sales_current, sales_prev)
+            },
+            "promocodeCount": {
+                "count": promocode_usages_current,
+                "percent": get_percent_diff(promocode_usages_current, promocode_usages_prev)
+            }
+        })
 
     @swagger_auto_schema(
         operation_summary='Orders',
