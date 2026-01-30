@@ -619,7 +619,7 @@ class CheckPromoCodeView(ViewSet):
 
             if not is_valid_for_product:
                 response.append({
-                    'product_id': product.id,
+                    'product_id': prod.id,
                     'is_used': False
                 })
 
