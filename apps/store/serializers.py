@@ -514,6 +514,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
 
 class UserLastOrderSerializer(serializers.ModelSerializer):
     user = UserGetSerializer(read_only=True)
+    delivery_address = ShippingAddressSerializer()
 
     class Meta:
         model = Order
