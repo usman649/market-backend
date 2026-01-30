@@ -61,7 +61,7 @@ from .serializers import (
 )
 from .shipping.models import ShippingAddress
 from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
-    product_ordering
+    product_ordering, get_percent_diff, get_ranges
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -165,7 +165,7 @@ class CategoryViewSet(viewsets.ViewSet):
                 name='page',
                 in_=openapi.IN_QUERY,
                 description="Category page",
-                type=openapi.TYPE_INTEGER,
+                type = openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
                 name='size',
@@ -649,69 +649,46 @@ class CheckPromoCodeView(ViewSet):
     def check_promo_code(self, request):
         promo_code_str = request.data.get('promo_code')
         product_ids = request.data.get('product_ids', [])
-        user = request.user
 
-        if not user.is_authenticated:
-            return Response({'result': '', 'error': 'User not logged in', 'ok': False}, status=status.HTTP_401_UNAUTHORIZED)
+        promocode = PromoCode.objects.filter(promocode=promo_code_str).first()
+        if not promocode:
+            return Response({'result': '', 'error': 'Promo code not found', 'ok': False, 'type': 'promocode_not_found'}, status=status.HTTP_404_NOT_FOUND)
 
-        if not promo_code_str:
-            return Response({'result': '', 'error': 'Promo code is required', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        if not promocode.active:
+            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False, 'type': 'promocode_is_not_active'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not product_ids or not isinstance(product_ids, list):
-            return Response({'result': '', 'error': 'Product IDs list is required', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        now = datetime.now().date()
+        if not promocode.start_date <= now < promocode.end_date:
+            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False, 'type': 'promocode_is_expired'}, status=status.HTTP_400_BAD_REQUEST)
 
-        promo = PromoCode.objects.filter(promocode=promo_code_str).first()
-        if not promo:
-            return Response({'result': '', 'error': 'Promo code not found', 'ok': False},
-                            status=status.HTTP_404_NOT_FOUND)
+        if promocode.current_quantity >= promocode.max_quantity:
+            return Response({'result': '', 'error': 'Promo code limit is up', 'ok': False, 'type': 'promocode_limit_is_up'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not promo.active:
-            return Response({'result': '', 'error': 'Promo code is not active', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+        rules = PromoCodeRule.objects.filter(promocode=promocode)
+        response = []
+        for product in product_ids:
+            prod = Product.objects.filter(id=product).first()
+            is_valid_for_product = False
+            for rule in rules:
+                if (rule.product and rule.product_id == prod.id) or (rule.category and rule.category_id == prod.category_id):
+                    is_valid_for_product = True
+                    response.append({
+                        'product_id': prod.id,
+                        'is_used': True
+                    })
 
-        today = timezone.now().date()
-        if today < promo.start_date:
-            return Response({'result': '', 'error': 'Promo code has not started yet', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
+            if not is_valid_for_product:
+                response.append({
+                    'product_id': prod.id,
+                    'is_used': False
+                })
 
-        if today > promo.end_date:
-            return Response({'result': '', 'error': 'Promo code is expired', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        if PromoCodeUsage.objects.filter(user=user, promocode=promo).exists():
-            return Response({'result': '', 'error': 'You have already used this promo code', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        products = Product.objects.filter(id__in=product_ids)
-        if not products.exists():
-            return Response({'result': '', 'error': 'No valid products found', 'ok': False},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        rules = PromoCodeRule.objects.filter(promocode=promo)
-        if rules.exists():
-            is_valid_rule = False
-            for product in products:
-                if rules.filter(Q(product=product) | Q(category=product.category)).exists():
-                    is_valid_rule = True
-                    break
-
-            if not is_valid_rule:
-                return Response({'result': '', 'error': 'Promo code is not valid for these products', 'ok': False},
-                                status=status.HTTP_400_BAD_REQUEST)
-
-        promo.current_quantity += 1
-        if promo.current_quantity >= promo.max_quantity:
-            promo.active = False
-        promo.save()
-
-        PromoCodeUsage.objects.create(user=user, promocode=promo)
-
-        serializer = PromoCodeSerializer(promo, context={"request": request})
+        serializer = PromoCodeSerializer(promocode, context={"request": request})
         return Response({
-            'result': serializer.data,
+            'response': response,
+            'promo_code': serializer.data,
             'ok': True,
+            'type': 'promocode_success'
         }, status=status.HTTP_200_OK)
 
 
@@ -762,6 +739,8 @@ class OrderViewSet(ViewSet):
             total_price += product_ordering_error['total_price']
         OrderItem.objects.bulk_create(order_items)
         if promocode:
+            if PromoCodeUsage.objects.filter(user=user, promocode__promocode=promocode).exists():
+                return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
             promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
             if promo_code_and_prise['ok']:
                 order.total_price = promo_code_and_prise['response']
@@ -769,28 +748,39 @@ class OrderViewSet(ViewSet):
                 order.sale_price = sale_price
                 order.sale_price_promo_code = total_price - promo_code_and_prise['response']
                 order.save(update_fields=['total_price', 'sale_price', 'promo_code', 'sale_price_promo_code'])
+                promo = PromoCode.objects.filter(promocode=promocode).first()
+                promo.current_quantity += 1
+                if promo.current_quantity >= promo.max_quantity:
+                    promo.active = False
+                promo.save()
+
+
+                PromoCodeUsage.objects.create(user=user, promocode=promo, order=order, total=promo_code_and_prise['response'])
+
                 return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
         order.total_price = total_price
         order.sale_price = sale_price
         order.save(update_fields=['total_price', 'sale_price'])
-        address = order.user.user_shipping_address.filter(main_address=True).first()
-        if address:
-            location_link = (
-                f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
-                f"&z=17&pt={address.longitude},{address.latitude},pm2rdm"
-            )
-            message = (
-                f"💸 <b>Новый заказ!</b>\n\n"
-                f"🧾 Заказ №{order.id}\n"
-                f"💰 Сумма: {order.total_price if order.total_price else '0'} сум\n"
-                f"💳 Метод оплаты: {order.payment_method if order.payment_method else 'Нет данных'}\n"
-                f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
-                f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
-                f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
-                f"📍 Локация: {address or 'Адрес не найден'}\n"
-                f"📍 Локация на карте: <a href='{location_link}'>Открыть на карте</a>"
-            )
-            send_telegram_message(message)
+        delivery_address = data.get("delivery_address")
+        if delivery_address:
+            address = ShippingAddress.objects.filter(id=delivery_address).first()
+            if address:
+                location_link = (
+                    f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
+                    f"&z=17&pt={address.longitude},{address.latitude},pm2rdm"
+                )
+                message = (
+                    f"💸 <b>Новый заказ!</b>\n\n"
+                    f"🧾 Заказ №{order.id}\n"
+                    f"💰 Сумма: {order.total_price if order.total_price else '0'} сум\n"
+                    f"💳 Метод оплаты: {order.payment_method if order.payment_method else 'Нет данных'}\n"
+                    f"👤 Полное имя покупателя: {order.full_name if order.full_name else 'Гость'}\n"
+                    f"📱 Номер телефона покупателя: {order.phone_number if order.phone_number else 'Нет номера'}\n"
+                    f"🔗 <a href='{settings.DOMAIN}admin/store/order/{order.id}/change/'>Открыть в админке</a>\n"
+                    f"📍 Локация: {address or 'Адрес не найден'}\n"
+                    f"📍 Локация на карте: <a href='{location_link}'>Открыть на карте</a>"
+                )
+                send_telegram_message(message)
         else:
             message = (
                 f"💸 <b>Новый заказ!</b>\n\n"
@@ -932,10 +922,84 @@ class OrderViewSet(ViewSet):
     @swagger_auto_schema(
         operation_summary='Cards',
         operation_description='Sale Info Cards',
-        tags=['Dashboard']
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='time',
+                in_=openapi.IN_QUERY,
+                description='Statistics filter by time',
+                type=openapi.TYPE_STRING,
+            ),
+        ]
     )
     def cards(self, request):
+        time_filter = request.query_params.get("time")
 
+        ranges = get_ranges(time_filter)
+
+        if not ranges[0]:
+            orders_qs = Order.objects.all()
+            return Response({
+                "usersCount": {
+                    "count": User.objects.count(),
+                    "percent": 0
+                },
+                "productsCount": {
+                    "count": Product.objects.count(),
+                    "percent": 0
+                },
+                "ordersCount": {
+                    "count": orders_qs.count(),
+                    "percent": 0
+                },
+                "totalSales": {
+                    "count": orders_qs.aggregate(total=Sum("total_price"))["total"] or 0,
+                    "percent": 0
+                },
+                "promocodeCount": {
+                    "count": PromoCodeUsage.objects.count(),
+                    "percent": 0
+                }
+            })
+
+        current_start, current_end, prev_start, prev_end = ranges
+
+        users_current = User.objects.filter(created_at__range=(current_start, current_end)).count()
+        products_current = Product.objects.filter(created_at__range=(current_start, current_end)).count()
+        orders_current_qs = Order.objects.filter(created_at__range=(current_start, current_end))
+        orders_current = orders_current_qs.count()
+        sales_current = orders_current_qs.aggregate(total=Sum("total_price"))["total"] or 0
+        promocode_usages_current = PromoCodeUsage.objects.filter(created_at__range=(current_start, current_end)).count()
+
+        users_prev = User.objects.filter(created_at__range=(prev_start, prev_end)).count()
+        products_prev = Product.objects.filter(created_at__range=(prev_start, prev_end)).count()
+        orders_prev_qs = Order.objects.filter(created_at__range=(prev_start, prev_end))
+        orders_prev = orders_prev_qs.count()
+        sales_prev = orders_prev_qs.aggregate(total=Sum("total_price"))["total"] or 0
+        promocode_usages_prev = PromoCodeUsage.objects.filter(created_at__range=(prev_start, prev_end)).count()
+
+        return Response({
+            "usersCount": {
+                "count": users_current,
+                "percent": get_percent_diff(users_current, users_prev)
+            },
+            "productsCount": {
+                "count": products_current,
+                "percent": get_percent_diff(products_current, products_prev)
+            },
+            "ordersCount": {
+                "count": orders_current,
+                "percent": get_percent_diff(orders_current, orders_prev)
+            },
+            "totalSales": {
+                "count": sales_current,
+                "percent": get_percent_diff(sales_current, sales_prev)
+            },
+            "promocodeCount": {
+                "count": promocode_usages_current,
+                "percent": get_percent_diff(promocode_usages_current, promocode_usages_prev)
+            }
+        })
 
     @swagger_auto_schema(
         operation_summary='Orders',
