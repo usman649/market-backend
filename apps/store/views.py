@@ -12,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from apps.authentication.models import User
+from django.utils import timezone
 from .models import (
     Product,
     OrderItem,
@@ -181,12 +182,71 @@ class CategoryViewSet(viewsets.ViewSet):
         ]
 
     )
-    def get_categories_list(self,request):
+    def get_categories_list(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 20)
         search = request.query_params.get('search', None)
-        category_list = get_category_list(context={'request': request},page=page,size=size,search=search)
+        category_list = get_category_list(context={'request': request}, page=page, size=size, search=search)
         return Response(category_list, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        responses={200: CategorySerializer(many=True)},
+        tags=["Dashboard"],
+        manual_parameters=[
+            openapi.Parameter(
+                name = 'select_date',
+                in_=openapi.IN_QUERY,
+                description = 'Select date (YYYY-MM-DD)',
+                type = openapi.TYPE_STRING,
+                format = 'date',
+            ),
+            openapi.Parameter(
+                name = 'date_type',
+                in_=openapi.IN_QUERY,
+                description = 'Date Type',
+                type = openapi.TYPE_STRING,
+                enum = ['year', 'month', 'week', 'day'],
+
+            )
+        ]
+    )
+
+    def get_statistics_date(self, request,pk):
+        select_date = request.query_params.get('select_date', None)
+        date_type = request.query_params.get('date_type', None)
+
+        category = Category.objects.filter(id=pk)
+        category = category.annotate(
+            discount_price=Sum(
+                'products_categories__order_items__discount_price'
+            ),
+            total_sum=Sum(
+                'products_categories__order_items__order__total_price'
+            )
+        )
+
+        if select_date:
+            year, month, day = map(int, select_date.split("-"))
+            date_obj = datetime(year=year, month=month, day=day)
+
+            if date_type == "year":
+                category = category.filter(created_at__year=year)
+
+            elif date_type == "month":
+                category = category.filter(created_at__year=year,created_at__month=month)
+
+            elif date_type == "day":
+                category = category.filter(created_at__year=year,created_at__month=month,created_at__day=day)
+
+            elif date_type == "week":
+                category = category.filter(created_at__year=year,created_at__week=date_obj.isocalendar()[1])
+        serializer = CategorySerializer(category, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
 
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
@@ -1401,26 +1461,26 @@ class PromoCodeViewSet(ViewSet):
         ]
     )
     def get(self, request):
-        search = request.query_params.get('search',None)
-        start_date = request.query_params.get('start_date',None)
-        end_date = request.query_params.get('end_date',None)
-        min = request.query_params.get('min',None)
-        max = request.query_params.get('max',None)
+        search = request.query_params.get('search', None)
+        start_date = request.query_params.get('start_date', None)
+        end_date = request.query_params.get('end_date', None)
+        min = request.query_params.get('min', None)
+        max = request.query_params.get('max', None)
 
         promocodes = PromoCode.objects.annotate(usages_count=Count('usages'))
 
-        if start_date :
+        if start_date:
             promocodes = promocodes.filter(start_date__gte=start_date)
-        if end_date :
+        if end_date:
             promocodes = promocodes.filter(end_date__lte=end_date)
         if min is not None and max is not None:
-            promocodes = promocodes.filter(discount__gte=min,discount__lte=max)
+            promocodes = promocodes.filter(discount__gte=min, discount__lte=max)
         if search:
             promocodes = promocodes.annotate(
-                similarity=TrigramSimilarity("promocode",search)
+                similarity=TrigramSimilarity("promocode", search)
             ).filter(similarity__gte=0.08)
 
-        serializer = PromoCodeDetailSerializer(promocodes, many=True,context={'request': request})
+        serializer = PromoCodeDetailSerializer(promocodes, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -1481,9 +1541,6 @@ class PromoCodeViewSet(ViewSet):
         size = request.query_params.get('size', 20)
         promocode_list = get_promo_code_rule_list(context={'request': request}, page=page, size=size, pk=pk)
         return Response(promocode_list, status=status.HTTP_200_OK)
-
-
-
 
 
 class ProductCreateViewSet(ViewSet):

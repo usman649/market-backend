@@ -29,10 +29,12 @@ from django.db import transaction
 
 class CategorySerializer(serializers.ModelSerializer):
     count_product = serializers.SerializerMethodField()
+    discount_price = serializers.IntegerField(read_only=True)
+    total_sum = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product']
+        fields = ['id', 'name', 'icon', 'image', 'count_product','created_at','discount_price','total_sum']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -514,7 +516,6 @@ class OrderDetailSerializer(serializers.ModelSerializer):
 
 class UserLastOrderSerializer(serializers.ModelSerializer):
     user = UserGetSerializer(read_only=True)
-    delivery_address = ShippingAddressSerializer()
 
     class Meta:
         model = Order
