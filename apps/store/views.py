@@ -703,7 +703,7 @@ class OrderViewSet(ViewSet):
         order.save(update_fields=['total_price', 'sale_price'])
         delivery_address = data.get("delivery_address")
         if delivery_address:
-            address = ShippingAddress.objects.filter(id=delivery_address)
+            address = ShippingAddress.objects.filter(id=delivery_address).first()
             if address:
                 location_link = (
                     f"https://yandex.com/maps/?ll={address.longitude},{address.latitude}"
