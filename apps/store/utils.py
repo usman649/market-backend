@@ -2,6 +2,9 @@ import datetime
 import random
 import string
 from math import radians, cos, sin, sqrt, atan2, degrees
+from django.utils import timezone
+from datetime import timedelta
+import calendar
 
 
 def generate_promo_code(length=10):
@@ -156,3 +159,54 @@ def create_base_product_for_xlsx(data):
             valid_objects.append(BasicProduct(**serializer.validated_data))
     BasicProduct.objects.bulk_create(valid_objects)
     return True
+
+
+def get_percent_diff(current, previous):
+    if previous == 0:
+        return 100 if current > 0 else 0
+    return round(((current - previous) / previous) * 100, 2)
+
+
+def get_ranges(time_filter):
+    now = timezone.now()
+
+    if time_filter == "day":
+        current_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        current_end = current_start + timedelta(days=1)
+
+        prev_start = current_start - timedelta(days=1)
+        prev_end = current_start
+
+    elif time_filter == "week":
+        current_start = (now - timedelta(days=now.weekday())).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        current_end = current_start + timedelta(days=7)
+
+        prev_start = current_start - timedelta(days=7)
+        prev_end = current_start
+
+    elif time_filter == "month":
+        current_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        last_day = calendar.monthrange(now.year, now.month)[1]
+        current_end = current_start.replace(day=last_day) + timedelta(days=1)
+
+        # previous month
+        prev_month = now.month - 1 or 12
+        prev_year = now.year if now.month != 1 else now.year - 1
+        prev_last_day = calendar.monthrange(prev_year, prev_month)[1]
+
+        prev_start = current_start.replace(year=prev_year, month=prev_month, day=1)
+        prev_end = prev_start.replace(day=prev_last_day) + timedelta(days=1)
+
+    elif time_filter == "year":
+        current_start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        current_end = current_start.replace(year=now.year + 1)
+
+        prev_start = current_start.replace(year=now.year - 1)
+        prev_end = current_start
+
+    else:
+        return None, None, None, None
+
+    return current_start, current_end, prev_start, prev_end
