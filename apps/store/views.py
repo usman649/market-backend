@@ -190,6 +190,64 @@ class CategoryViewSet(viewsets.ViewSet):
         return Response(category_list, status=status.HTTP_200_OK)
 
 
+    @swagger_auto_schema(
+        responses={200: CategorySerializer(many=True)},
+        tags=["Dashboard"],
+        manual_parameters=[
+            openapi.Parameter(
+                name = 'select_date',
+                in_=openapi.IN_QUERY,
+                description = 'Select date (YYYY-MM-DD)',
+                type = openapi.TYPE_STRING,
+                format = 'date',
+            ),
+            openapi.Parameter(
+                name = 'date_type',
+                in_=openapi.IN_QUERY,
+                description = 'Date Type',
+                type = openapi.TYPE_STRING,
+                enum = ['year', 'month', 'week', 'day'],
+
+            )
+        ]
+    )
+
+    def get_statistics_date(self, request,pk):
+        select_date = request.query_params.get('select_date', None)
+        date_type = request.query_params.get('date_type', None)
+
+        category = Category.objects.filter(id=pk)
+        category = category.annotate(
+            discount_price=Sum(
+                'products_categories__order_items__discount_price'
+            ),
+            total_sum=Sum(
+                'products_categories__order_items__order__total_price'
+            )
+        )
+
+        if select_date:
+            year, month, day = map(int, select_date.split("-"))
+            date_obj = datetime(year=year, month=month, day=day)
+
+            if date_type == "year":
+                category = category.filter(created_at__year=year)
+
+            elif date_type == "month":
+                category = category.filter(created_at__year=year,created_at__month=month)
+
+            elif date_type == "day":
+                category = category.filter(created_at__year=year,created_at__month=month,created_at__day=day)
+
+            elif date_type == "week":
+                category = category.filter(created_at__year=year,created_at__week=date_obj.isocalendar()[1])
+        serializer = CategorySerializer(category, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
+
 class ProductViewSet(ViewSet):
     @swagger_auto_schema(
         manual_parameters=[
@@ -877,56 +935,7 @@ class OrderViewSet(ViewSet):
         tags=['Dashboard']
     )
     def cards(self, request):
-        now = timezone.now()
-        current_week, current_year = now.isocalendar()[1], now.year
 
-        last_week, last_week_year = current_week - 1, current_year
-        if last_week == 0:
-            last_week, last_week_year = 52, current_year - 1
-
-        this_week_qs = PromoCodeUsage.objects.filter(
-            created_at__week=current_week,
-            created_at__year=current_year
-        )
-        last_week_qs = PromoCodeUsage.objects.filter(
-            created_at__week=last_week,
-            created_at__year=last_week_year
-        )
-
-        def pct(this, last):
-            return round(((this - last) / last) * 100, 2) if last else (100 if this else 0)
-
-        this_users = this_week_qs.aggregate(Count('user', distinct=True))['user__count']
-        last_users = last_week_qs.aggregate(Count('user', distinct=True))['user__count']
-
-        this_orders = this_week_qs.aggregate(Count('order', distinct=True))['order__count']
-        last_orders = last_week_qs.aggregate(Count('order', distinct=True))['order__count']
-
-        this_products = this_week_qs.aggregate(
-            Count('promocode__promocoderule__product', distinct=True)
-        )['promocode__promocoderule__product__count']
-        last_products = last_week_qs.aggregate(
-            Count('promocode__promocoderule__product', distinct=True)
-        )['promocode__promocoderule__product__count']
-
-        this_sales = this_week_qs.aggregate(Sum('order__total_price'))['order__total_price__sum'] or 0
-        last_sales = last_week_qs.aggregate(Sum('order__total_price'))['order__total_price__sum'] or 0
-
-        result = {
-            "user": this_users,
-            "userPercentage": pct(this_users, last_users),
-
-            "order": this_orders,
-            "orderPercentage": pct(this_orders, last_orders),
-
-            "product": this_products,
-            "productPercentage": pct(this_products, last_products),
-
-            "totalSales": this_sales,
-            "totalSalesPercentage": pct(this_sales, last_sales),
-        }
-
-        return Response(result, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary='Orders',
