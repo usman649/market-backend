@@ -605,23 +605,21 @@ class CheckPromoCodeView(ViewSet):
             return Response({'result': '', 'error': 'Promo code limit is up', 'ok': False, 'type': 'promocode_limit_is_up'}, status=status.HTTP_400_BAD_REQUEST)
 
         rules = PromoCodeRule.objects.filter(promocode=promocode)
-
         response = []
-
         for product in product_ids:
+            prod = Product.objects.filter(id=product).first()
             is_valid_for_product = False
-
             for rule in rules:
-                if rule.product and rule.product_id == product:
+                if (rule.product and rule.product_id == prod.id) or (rule.category and rule.category_id == prod.category_id):
                     is_valid_for_product = True
                     response.append({
-                        'product_id': product,
+                        'product_id': prod.id,
                         'is_used': True
                     })
 
             if not is_valid_for_product:
                 response.append({
-                    'product_id': product,
+                    'product_id': prod.id,
                     'is_used': False
                 })
 
@@ -681,6 +679,8 @@ class OrderViewSet(ViewSet):
             total_price += product_ordering_error['total_price']
         OrderItem.objects.bulk_create(order_items)
         if promocode:
+            if PromoCodeUsage.objects.filter(user=user, promocode__promocode=promocode).exists():
+                return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
             promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
             if promo_code_and_prise['ok']:
                 order.total_price = promo_code_and_prise['response']
@@ -688,6 +688,15 @@ class OrderViewSet(ViewSet):
                 order.sale_price = sale_price
                 order.sale_price_promo_code = total_price - promo_code_and_prise['response']
                 order.save(update_fields=['total_price', 'sale_price', 'promo_code', 'sale_price_promo_code'])
+                promo = PromoCode.objects.filter(promocode=promocode).first()
+                promo.current_quantity += 1
+                if promo.current_quantity >= promo.max_quantity:
+                    promo.active = False
+                promo.save()
+
+
+                PromoCodeUsage.objects.create(user=user, promocode=promo)
+
                 return Response({'result': serializer.data, 'ok': True, }, status=status.HTTP_201_CREATED)
         order.total_price = total_price
         order.sale_price = sale_price
