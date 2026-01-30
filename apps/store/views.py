@@ -606,14 +606,14 @@ class CheckPromoCodeView(ViewSet):
 
         rules = PromoCodeRule.objects.filter(promocode=promocode)
         response = []
-        for products in product_ids:
-            product = Product.objects.filter(id=products).first()
+        for product in product_ids:
+            prod = Product.objects.filter(id=product).first()
             is_valid_for_product = False
             for rule in rules:
-                if rule.product and rule.product_id == product or rule.category and rule.category_id == product.category_id:
+                if (rule.product and rule.product_id == prod.id) or (rule.category and rule.category_id == prod.category_id):
                     is_valid_for_product = True
                     response.append({
-                        'product_id': product.id,
+                        'product_id': prod.id,
                         'is_used': True
                     })
 
