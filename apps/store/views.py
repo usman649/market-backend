@@ -1,9 +1,9 @@
-from django.db.models import Q, F
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 from datetime import datetime
 from django.contrib.postgres.search import TrigramSimilarity
-from django.db.models import Q, F, Sum, Count
+from django.db.models import Q, F, Sum, Count,FloatField
+from django.db.models.functions import Cast
 from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -56,7 +56,8 @@ from .serializers import (
     ProductUpdateSerializer,
     UserLastOrderSerializer,
     PromoCodeUsageSerializer,
-    PromoCodeRuleSerializer
+    PromoCodeRuleSerializer,
+    CategoryStatisticsSerializer
 
 )
 from .shipping.models import ShippingAddress
@@ -245,7 +246,47 @@ class CategoryViewSet(viewsets.ViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+    @swagger_auto_schema(
+        responses={200: CategoryStatisticsSerializer(many=True)},
+        tags=["Dashboard"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="select_date",
+                in_=openapi.IN_QUERY,
+                description="Select date (YYYY-MM-DD)",
+                type = openapi.TYPE_STRING,
+                format = 'date',
+            ),
+            openapi.Parameter(
+                name  = 'date_type',
+                in_=openapi.IN_QUERY,
+                description = 'Date Type',
+                type = openapi.TYPE_STRING,
+                enum = ['year', 'month'],
+            )
+        ]
+    )
+    def get_statistics_by_category(self, request):
+        select_date = request.query_params.get('select_date', None)
+        date_type = request.query_params.get('date_type', None)
 
+        total_count = Order.objects.count() or 1
+        category = Category.objects.all()
+        category = category.annotate(
+            orders_count=Count('products_categories__order_items__order', distinct=True)
+        ).annotate(
+            percent=Cast(F('orders_count'), FloatField()) * 100 / total_count
+        )
+
+        if select_date:
+            year, month ,day = map(int, select_date.split("-"))
+            if date_type == "year":
+                category = category.filter(created_at__year=year)
+            elif date_type == "month":
+                category = category.filter(created_at__month=month)
+
+        serializer = CategoryStatisticsSerializer(category, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class ProductViewSet(ViewSet):

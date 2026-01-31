@@ -62,6 +62,31 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
         self.fields['name'] = serializers.CharField(source=f'name_{language}')
 
 
+class CategoryStatisticsSerializer(serializers.ModelSerializer):
+    orders_count = serializers.IntegerField()
+    percent = serializers.FloatField()
+    class Meta:
+        model = Category
+        fields=(
+            'id',
+            'name',
+            'percent',
+            'orders_count',
+
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
 class CommentImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommentImage
