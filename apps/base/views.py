@@ -7,8 +7,13 @@ from rest_framework.viewsets import ViewSet
 from .models import FAQ, AboutUs, Banner, Partner, DeleteButton
 from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer, DeleteButtonSerializer
 from ..store.models import Product, Order
+from apps.base.models import Visitor
 
 from rest_framework.decorators import api_view
+from datetime import date
+import calendar
+from django.db.models import Count
+from django.db.models.functions import TruncDate
 
 
 class BaseViewSet(ViewSet):
@@ -93,3 +98,110 @@ class BaseViewSet(ViewSet):
 def delete_button(request):
     button = DeleteButton.objects.last()
     return Response({'result': DeleteButtonSerializer(button).data, 'ok': True}, status=status.HTTP_200_OK)
+
+
+class VisitorViewSet(ViewSet):
+
+    @swagger_auto_schema(
+        operation_description='Dashboard of active users by date',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='Visitor filter by year',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='Visitor filter by month',
+                type=openapi.TYPE_INTEGER,
+            ),
+        ]
+    )
+    def get_active_users(self, request):
+        year = request.query_params.get('year')
+        month = request.query_params.get('month')
+
+        if not year or not month:
+            return Response({"response": "Year and month are required"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        year = int(year)
+        month = int(month)
+
+        last_day = calendar.monthrange(year, month)[1]
+        start_date = date(year, month, 1)
+        end_date = date(year, month, last_day)
+
+        visitors_by_day = (
+            Visitor.objects
+            .filter(created_at__date__range=(start_date, end_date))
+            .annotate(day=TruncDate('created_at'))
+            .values('day')
+            .annotate(count=Count('id'))
+        )
+
+        visitors_map = {
+            item['day']: item['count']
+            for item in visitors_by_day
+        }
+
+        response = []
+        for day in range(1, last_day + 1):
+            current_date = date(year, month, day)
+            response.append({
+                "date": current_date.strftime("%Y-%m-%d"),
+                "count": visitors_map.get(current_date, 0)
+            })
+
+        return Response(response, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_description='Dashboard of came_from users by date',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='Visitor filter by year',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='Visitor filter by month',
+                type=openapi.TYPE_INTEGER,
+            ),
+        ]
+    )
+    def get_users_came_from(self, request):
+        year = request.query_params.get('year')
+        month = request.query_params.get('month')
+
+        if not year or not month:
+            return Response({"response": "Year and month are required"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        year = int(year)
+        month = int(month)
+
+        start_date = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = date(year, month, last_day)
+
+        data = (
+            Visitor.objects
+            .filter(
+                created_at__date__range=(start_date, end_date),
+            )
+            .values("came_from")
+            .annotate(count=Count("id"))
+        )
+
+        response = [
+            {"name": item["came_from"], "count": item["count"]}
+            for item in data
+        ]
+
+        return Response(response, status=status.HTTP_200_OK)
+    
