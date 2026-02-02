@@ -1,6 +1,6 @@
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
-from datetime import datetime
+from datetime import datetime,date
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q, F, Sum, Count,FloatField
 from django.db.models.functions import Cast
@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from apps.authentication.models import User
 from django.utils import timezone
+import calendar
 from .models import (
     Product,
     OrderItem,
@@ -57,7 +58,8 @@ from .serializers import (
     UserLastOrderSerializer,
     PromoCodeUsageSerializer,
     PromoCodeRuleSerializer,
-    CategoryStatisticsSerializer
+    CategoryStatisticsSerializer,
+    CategoryDateSerializer
 
 )
 from .shipping.models import ShippingAddress
@@ -192,58 +194,70 @@ class CategoryViewSet(viewsets.ViewSet):
 
 
     @swagger_auto_schema(
-        responses={200: CategorySerializer(many=True)},
+        responses={200: CategoryDateSerializer(many=True)},
         tags=["Dashboard"],
         manual_parameters=[
             openapi.Parameter(
-                name = 'select_date',
+                name = 'year',
                 in_=openapi.IN_QUERY,
-                description = 'Select date (YYYY-MM-DD)',
-                type = openapi.TYPE_STRING,
-                format = 'date',
+                description = 'Year',
+                type = openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name = 'date_type',
+                name = 'month',
                 in_=openapi.IN_QUERY,
-                description = 'Date Type',
-                type = openapi.TYPE_STRING,
-                enum = ['year', 'month', 'week', 'day'],
+                description = 'Month (1-12)',
+                type = openapi.TYPE_INTEGER,
 
             )
         ]
     )
+    def get_statistics_date(self, request, pk):
+        year = int(request.query_params.get('year', 2026))
+        month = int(request.query_params.get('month', 1))
 
-    def get_statistics_date(self, request,pk):
-        select_date = request.query_params.get('select_date', None)
-        date_type = request.query_params.get('date_type', None)
+        if not Category.objects.filter(id=pk).first():
+            return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        category = Category.objects.filter(id=pk)
-        category = category.annotate(
-            discount_price=Sum(
-                'products_categories__order_items__discount_price'
-            ),
-            total_sum=Sum(
-                'products_categories__order_items__order__total_price'
-            )
+        _, day_number = calendar.monthrange(year, month)
+
+        category = (Category.objects.filter(
+            id=pk,
+            products_categories__order_items__order__created_at__year=year,
+            products_categories__order_items__order__created_at__month=month
+        )
+        .annotate(
+            total_sum=Sum('products_categories__order_items__order__total_price'),
+            discount_price=Sum('products_categories__order_items__discount_price'),
+            day = F("products_categories__order_items__order__created_at__date__day")
+        )
+        .values(
+            'total_sum',
+            'discount_price',
+            'day'
         )
 
-        if select_date:
-            year, month, day = map(int, select_date.split("-"))
-            date_obj = datetime(year=year, month=month, day=day)
+        )
 
-            if date_type == "year":
-                category = category.filter(created_at__year=year)
+        data = {c["day"]: c for c in category}
+        return Response({
+            "id": pk,
+            "content": [
+                {
+                    "day": f"{year}-{month:02d}-{d:02d}",
+                    "discount_price": data.get(d, {}).get('discount_price', 0),
+                    "total_sum": data.get(d, {}).get('total_sum', 0),
+                }
+                for d in range(1, day_number + 1)
+            ]
+        })
 
-            elif date_type == "month":
-                category = category.filter(created_at__year=year,created_at__month=month)
 
-            elif date_type == "day":
-                category = category.filter(created_at__year=year,created_at__month=month,created_at__day=day)
 
-            elif date_type == "week":
-                category = category.filter(created_at__year=year,created_at__week=date_obj.isocalendar()[1])
-        serializer = CategorySerializer(category, many=True, context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
 
 
     @swagger_auto_schema(
