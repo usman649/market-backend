@@ -37,6 +37,7 @@ class AboutUs(SoftDelete):
 class Visitor(SoftDelete):
     ip_address = models.CharField(max_length=45)
     device = models.CharField(max_length=300)
+    came_from = models.CharField(max_length=121, null=True, blank=True)
 
     class Meta:
         verbose_name = 'Visitor'
