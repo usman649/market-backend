@@ -75,16 +75,10 @@ class CategoryStatisticsSerializer(serializers.ModelSerializer):
 
         )
 
-
-
-
-
-
-
-
-
-
-
+class CategoryDateSerializer(serializers.Serializer):
+    discount_price = serializers.IntegerField(read_only=True)
+    total_sum = serializers.IntegerField(read_only=True)
+    day = serializers.CharField(read_only=True)
 
 
 class CommentImageSerializer(serializers.ModelSerializer):
