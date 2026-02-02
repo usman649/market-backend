@@ -702,6 +702,9 @@ class CheckPromoCodeView(ViewSet):
         if not promocode.start_date <= now < promocode.end_date:
             return Response({'result': '', 'error': 'Promo code is expired', 'ok': False, 'type': 'promocode_is_expired'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if PromoCodeUsage.objects.filter(user=request.user, promocode__promocode=promocode).exists():
+            return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False,'type': 'promocode_already_redeemed'}, status=status.HTTP_400_BAD_REQUEST)
+
         if promocode.current_quantity >= promocode.max_quantity:
             return Response({'result': '', 'error': 'Promo code limit is up', 'ok': False, 'type': 'promocode_limit_is_up'}, status=status.HTTP_400_BAD_REQUEST)
 
