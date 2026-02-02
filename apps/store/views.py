@@ -252,14 +252,6 @@ class CategoryViewSet(viewsets.ViewSet):
             ]
         })
 
-
-
-
-
-
-
-
-
     @swagger_auto_schema(
         responses={200: CategoryStatisticsSerializer(many=True)},
         tags=["Dashboard"],
@@ -300,7 +292,11 @@ class CategoryViewSet(viewsets.ViewSet):
                 category = category.filter(created_at__month=month)
 
         serializer = CategoryStatisticsSerializer(category, many=True, context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response({
+            "total_orders": total_count,
+            "category": serializer.data
+        })
+
 
 
 class ProductViewSet(ViewSet):
