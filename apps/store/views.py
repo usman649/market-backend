@@ -257,24 +257,26 @@ class CategoryViewSet(viewsets.ViewSet):
         tags=["Dashboard"],
         manual_parameters=[
             openapi.Parameter(
-                name="select_date",
+                name="year",
                 in_=openapi.IN_QUERY,
-                description="Select date (YYYY-MM-DD)",
-                type = openapi.TYPE_STRING,
-                format = 'date',
+                description="Year",
+                type = openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name  = 'date_type',
+                name  = 'month',
                 in_=openapi.IN_QUERY,
-                description = 'Date Type',
-                type = openapi.TYPE_STRING,
-                enum = ['year', 'month'],
+                description = 'Month (1-12)',
+                type = openapi.TYPE_INTEGER,
             )
         ]
     )
     def get_statistics_by_category(self, request):
-        select_date = request.query_params.get('select_date', None)
-        date_type = request.query_params.get('date_type', None)
+        year = request.query_params.get('year', None)
+        month = request.query_params.get('month', None)
+
+        if not year or not  month:
+            return Response({'error': 'Year or month required'}, status=status.HTTP_400_BAD_REQUEST)
+
 
         total_count = Order.objects.count() or 1
         category = Category.objects.all()
@@ -284,12 +286,10 @@ class CategoryViewSet(viewsets.ViewSet):
             percent=Cast(F('orders_count'), FloatField()) * 100 / total_count
         )
 
-        if select_date:
-            year, month ,day = map(int, select_date.split("-"))
-            if date_type == "year":
-                category = category.filter(created_at__year=year)
-            elif date_type == "month":
-                category = category.filter(created_at__month=month)
+
+        category = category.filter(created_at__year=year).filter(created_at__month=month)
+
+
 
         serializer = CategoryStatisticsSerializer(category, many=True, context={'request': request})
         return Response({
