@@ -7,6 +7,7 @@ from django.db.models.functions import Cast
 from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from rest_framework.decorators import permission_classes
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -33,7 +34,7 @@ from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_orders import get_orders_list, get_all_orders_service
 from .repository.get_user_order import get_user_order_list
 from .repository.get_promo_code import get_promo_code_usage_list, get_promo_code_rule_list
-from .repository.get_category import get_category_list
+from .repository.get_category import get_category_detailed, get_category_list
 from .serializers import (
     ProductSerializer,
     ProductDetailSerializer,
@@ -59,7 +60,8 @@ from .serializers import (
     PromoCodeUsageSerializer,
     PromoCodeRuleSerializer,
     CategoryStatisticsSerializer,
-    CategoryDateSerializer
+    CategoryDateSerializer,
+    CategoryCountSerializer
 
 )
 from .shipping.models import ShippingAddress
@@ -295,6 +297,19 @@ class CategoryViewSet(viewsets.ViewSet):
             "total_orders": total_order,
             "category": serializer.data
         })
+    
+    @swagger_auto_schema(
+        responses={200: CategoryCountSerializer()},
+        tags=["Dashboard"],
+    )
+    @permission_classes([IsAuthenticated])
+    def get_category_count(self, request, pk):
+        category = get_category_detailed(context={'request': request}, pk=pk)
+    
+        if not category:
+            return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({'result': category}, status=status.HTTP_200_OK)
 
 
 

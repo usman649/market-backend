@@ -81,6 +81,15 @@ class CategoryDateSerializer(serializers.Serializer):
     day = serializers.CharField(read_only=True)
 
 
+class CategoryCountSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    icon = serializers.ImageField()
+    image = serializers.ImageField()
+    count_products = serializers.IntegerField()
+    created_at = serializers.DateTimeField()
+
+
 class CommentImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommentImage

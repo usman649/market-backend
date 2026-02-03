@@ -1,5 +1,5 @@
 from ..models import Category
-from ..serializers import CategorySerializer
+from ..serializers import CategorySerializer, CategoryCountSerializer
 from django.core.paginator import Paginator
 from django.db.models import Count
 from django.contrib.postgres.search import TrigramSimilarity
@@ -33,3 +33,17 @@ def get_category_list(context:dict,page=1,size=20,search=None):
     }
 
     return response
+
+
+def get_category_detailed(context, pk):
+    category = (
+        Category.objects
+        .filter(id=pk)
+        .annotate(
+            count_products=Count(
+                "products_categories__id",
+            )
+        )
+        .first()
+    )
+    return CategoryCountSerializer(category, context=context).data
