@@ -1773,6 +1773,16 @@ class DashboardViewSet(ViewSet):
         else:
             avg_value = 0
             avg_product = None
+        if most_product and least_product and avg_product:
+            products = {
+                'most_product' : most_product,
+                'avg_product' : avg_product,
+                'least_product' : least_product
+            }
+        else:
+            products = {}
+
+
 
         net_profit = total_sales - entry_price
 
@@ -1784,21 +1794,5 @@ class DashboardViewSet(ViewSet):
             "discount_sales": discount_sales,
             "net_profit": net_profit,
             "orders_count": orders.count(),
-            "products": {
-                "most_count": {
-                    "product_id": most_product['product_id'] if most_product else None,
-                    "product_name": most_product['product__name'] if most_product else "None",
-                    "count": most_product['total_quantity'] if most_product else None
-                },
-                "avg_count": {
-                    "product_id": avg_product['product_id'] if most_product else None,
-                    "product_name": avg_product['product__name'] if most_product else "None",
-                    "count": avg_product['total_quantity'] if most_product else None
-                },
-                "least_count": {
-                    "product_id": least_product['product_id'] if most_product else None,
-                    "product_name": least_product['product__name'] if most_product else "None",
-                    "count": least_product['total_quantity'] if most_product else None
-                }
-            }
+            "products": products,
         })
