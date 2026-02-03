@@ -1787,9 +1787,21 @@ class DashboardViewSet(ViewSet):
             avg_product = None
         if most_product and least_product and avg_product:
             products = {
-                'most_product' : most_product,
-                'avg_product' : avg_product,
-                'least_product' : least_product
+                "most_count": {
+                    "product_id": most_product['product_id'],
+                    "product_name": most_product['product__name'],
+                    "count": most_product['total_quantity']
+                },
+                "avg_count": {
+                    "product_id": avg_product['product_id'],
+                    "product_name": avg_product['product__name'],
+                    "count": avg_product['total_quantity']
+                },
+                "least_count": {
+                    "product_id": least_product['product_id'],
+                    "product_name": least_product['product__name'],
+                    "count": least_product['total_quantity']
+                }
             }
         else:
             products = {}
