@@ -1,19 +1,13 @@
-from django.db.models import OuterRef, Subquery
-from django.utils import timezone
 from datetime import datetime,date
 from django.contrib.postgres.search import TrigramSimilarity
-from django.db.models import Q, F, Sum, Count,FloatField, Avg
+from django.db.models import Q, F, Sum, Count,FloatField
 from django.db.models.functions import Cast
-from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework.decorators import permission_classes
 from rest_framework import status, viewsets
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from apps.authentication.models import User
-from django.utils import timezone
 import calendar
 from .models import (
     Product,
@@ -50,14 +44,12 @@ from .serializers import (
     PromoCodeUpdateSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
-    CreateProductSerializer,
     OrderInfoSerializer,
     OrdersTotalSerializer,
     BasicProductCreateSerializer,
     ProductCreateSerializer,
     ProductUpdateSerializer,
     UserLastOrderSerializer,
-    PromoCodeUsageSerializer,
     PromoCodeRuleSerializer,
     CategoryStatisticsSerializer,
     CategoryDateSerializer,
@@ -65,7 +57,7 @@ from .serializers import (
 
 )
 from .shipping.models import ShippingAddress
-from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
+from .utils import price_with_discount_promocode, check_product_by_quantity, \
     product_ordering, get_percent_diff, get_ranges
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
@@ -302,14 +294,15 @@ class CategoryViewSet(viewsets.ViewSet):
         responses={200: CategoryCountSerializer()},
         tags=["Dashboard"],
     )
-    @permission_classes([IsAuthenticated])
     def get_category_count(self, request, pk):
-        category = get_category_detailed(context={'request': request}, pk=pk)
+        category = get_category_detailed(pk=pk)
+        print(category)
     
         if not category:
             return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        return Response({'result': category}, status=status.HTTP_200_OK)
+        result = CategoryCountSerializer(category, context={'request': request}).data
+        return Response({'result': result}, status=status.HTTP_200_OK)
 
 
 

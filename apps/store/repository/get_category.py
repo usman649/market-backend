@@ -35,7 +35,7 @@ def get_category_list(context:dict,page=1,size=20,search=None):
     return response
 
 
-def get_category_detailed(context, pk):
+def get_category_detailed(pk):
     category = (
         Category.objects
         .filter(id=pk)
@@ -46,4 +46,4 @@ def get_category_detailed(context, pk):
         )
         .first()
     )
-    return CategoryCountSerializer(category, context=context).data
+    return category
