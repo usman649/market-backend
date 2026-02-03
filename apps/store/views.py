@@ -1,18 +1,13 @@
-from django.db.models import OuterRef, Subquery
-from django.utils import timezone
 from datetime import datetime,date
 from django.contrib.postgres.search import TrigramSimilarity
-from django.db.models import Q, F, Sum, Count,FloatField, Avg
+from django.db.models import Q, F, Sum, Count,FloatField
 from django.db.models.functions import Cast
-from django.core.paginator import Paginator
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from apps.authentication.models import User
-from django.utils import timezone
 import calendar
 from .models import (
     Product,
@@ -33,7 +28,7 @@ from .repository.get_product_by_discount import get_product_by_discount
 from .repository.get_orders import get_orders_list, get_all_orders_service
 from .repository.get_user_order import get_user_order_list
 from .repository.get_promo_code import get_promo_code_usage_list, get_promo_code_rule_list
-from .repository.get_category import get_category_list
+from .repository.get_category import get_category_detailed, get_category_list
 from .serializers import (
     ProductSerializer,
     ProductDetailSerializer,
@@ -49,21 +44,20 @@ from .serializers import (
     PromoCodeUpdateSerializer,
     PromoCodeSerializer,
     ProductMustViewSerializer,
-    CreateProductSerializer,
     OrderInfoSerializer,
     OrdersTotalSerializer,
     BasicProductCreateSerializer,
     ProductCreateSerializer,
     ProductUpdateSerializer,
     UserLastOrderSerializer,
-    PromoCodeUsageSerializer,
     PromoCodeRuleSerializer,
     CategoryStatisticsSerializer,
-    CategoryDateSerializer
+    CategoryDateSerializer,
+    CategoryCountSerializer
 
 )
 from .shipping.models import ShippingAddress
-from .utils import price_with_discount_promocode, haversine, check_product_by_quantity, \
+from .utils import price_with_discount_promocode, check_product_by_quantity, \
     product_ordering, get_percent_diff, get_ranges
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
@@ -295,6 +289,19 @@ class CategoryViewSet(viewsets.ViewSet):
             "total_orders": total_order,
             "category": serializer.data
         })
+    
+    @swagger_auto_schema(
+        responses={200: CategoryCountSerializer()},
+        tags=["Dashboard"],
+    )
+    def get_category_count(self, request, pk):
+        category = get_category_detailed(pk=pk)
+    
+        if not category:
+            return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        result = CategoryCountSerializer(category, context={'request': request}).data
+        return Response({'result': result}, status=status.HTTP_200_OK)
 
 
 
