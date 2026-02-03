@@ -296,7 +296,6 @@ class CategoryViewSet(viewsets.ViewSet):
     )
     def get_category_count(self, request, pk):
         category = get_category_detailed(pk=pk)
-        print(category)
     
         if not category:
             return Response({'error': 'Category not found'}, status=status.HTTP_404_NOT_FOUND)
