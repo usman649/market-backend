@@ -278,12 +278,11 @@ class CategoryViewSet(viewsets.ViewSet):
             return Response({'error': 'Year or month required'}, status=status.HTTP_400_BAD_REQUEST)
 
 
-        total_count = Order.objects.count() or 1
-        category = Category.objects.all()
-        category = category.annotate(
+        total_order = Order.objects.filter(created_at__year=year).filter(created_at__month=month).count()
+        category = Category.objects.annotate(
             orders_count=Count('products_categories__order_items__order', distinct=True)
         ).annotate(
-            percent=Cast(F('orders_count'), FloatField()) * 100 / total_count
+            percent=Cast(F('orders_count'), FloatField()) * 100 / total_order
         )
 
 
@@ -293,7 +292,7 @@ class CategoryViewSet(viewsets.ViewSet):
 
         serializer = CategoryStatisticsSerializer(category, many=True, context={'request': request})
         return Response({
-            "total_orders": total_count,
+            "total_orders": total_order,
             "category": serializer.data
         })
 
