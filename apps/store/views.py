@@ -1852,4 +1852,4 @@ class DashboardCategoryDetailViewSet(ViewSet):
                 "orders_count": category.orders_count_val or 0
             })
         serializer = DashboardResultSerializer(results, many=True, context={'request': request})
-        return Response(serializer.data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
