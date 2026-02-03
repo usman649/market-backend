@@ -1746,28 +1746,21 @@ class DashboardViewSet(ViewSet):
 
         if category_id:
             orders = Order.objects.filter(items__product__category_id=category_id,created_at__date__range=(start_date, end_date)).distinct()
-            total_sales = OrderItem.objects.filter(order__in=orders, product__category_id=category_id).aggregate(total=Sum(F('discount_price') * F('quantity')))['total'] or 0
-            original_price_sum = OrderItem.objects.filter(order__in=orders, product__category_id=category_id).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
-            discount_sales = original_price_sum - total_sales
-            entry_price = OrderItem.objects.filter(order__in=orders, product__category_id=category_id).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
-            products = list(
-                OrderItem.objects
-                .filter(order__in=orders, product__category_id=category_id)
-                .values('product_id', 'product__name')
-                .annotate(total_quantity=Sum('quantity'))
-            )
+            items = OrderItem.objects.filter(order__in=orders, product__category_id=category_id)
         else:
             orders = Order.objects.filter(created_at__date__range=(start_date, end_date))
-            total_sales = OrderItem.objects.filter(order__in=orders).aggregate(total=Sum(F('discount_price') * F('quantity')))['total'] or 0
-            original_price_sum = OrderItem.objects.filter(order__in=orders).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
-            discount_sales = original_price_sum - total_sales
-            entry_price = OrderItem.objects.filter(order__in=orders).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
-            products = list(
-                OrderItem.objects
-                .filter(order__in=orders)
-                .values('product_id', 'product__name')
-                .annotate(total_quantity=Sum('quantity'))
-            )
+            items = OrderItem.objects.filter(order__in=orders)
+
+        total_sales = items.aggregate(total=Sum(F('discount_price') * F('quantity')))['total'] or 0
+        original_price_sum = items.filter(order__in=orders).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
+        discount_sales = original_price_sum - total_sales
+        entry_price = items.filter(order__in=orders).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
+        products = list(
+            items
+            .filter(order__in=orders)
+            .values('product_id', 'product__name')
+            .annotate(total_quantity=Sum('quantity'))
+        )
 
         most_product = max(products, key=lambda x: x['total_quantity'])
         least_product = min(products, key=lambda x: x['total_quantity'])
