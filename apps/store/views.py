@@ -1762,13 +1762,17 @@ class DashboardViewSet(ViewSet):
             .annotate(total_quantity=Sum('quantity'))
         )
 
-        most_product = max(products, key=lambda x: x['total_quantity'])
-        least_product = min(products, key=lambda x: x['total_quantity'])
-        avg_value = sum(p['total_quantity'] for p in products) / len(products)
-        avg_product = min(
-            products,
-            key=lambda x: abs(x['total_quantity'] - avg_value)
-        )
+        most_product = max(products, key=lambda x: x['total_quantity'], default=None)
+        least_product = min(products, key=lambda x: x['total_quantity'], default=None)
+        if products:
+            avg_value = sum(p['total_quantity'] for p in products) / len(products)
+            avg_product = min(
+                products,
+                key=lambda x: abs(x['total_quantity'] - avg_value)
+            )
+        else:
+            avg_value = 0
+            avg_product = None
 
         net_profit = total_sales - entry_price
 
@@ -1782,19 +1786,19 @@ class DashboardViewSet(ViewSet):
             "orders_count": orders.count(),
             "products": {
                 "most_count": {
-                    "product_id": most_product['product_id'],
-                    "product_name": most_product['product__name'],
-                    "count": most_product['total_quantity']
-                },
-                "least_count": {
-                    "product_id": least_product['product_id'],
-                    "product_name": least_product['product__name'],
-                    "count": least_product['total_quantity']
+                    "product_id": most_product['product_id'] if most_product else None,
+                    "product_name": most_product['product__name'] if most_product else "None",
+                    "count": most_product['total_quantity'] if most_product else None
                 },
                 "avg_count": {
-                    "product_id": avg_product['product_id'],
-                    "product_name": avg_product['product__name'],
-                    "count": avg_product['total_quantity']
+                    "product_id": avg_product['product_id'] if most_product else None,
+                    "product_name": avg_product['product__name'] if most_product else "None",
+                    "count": avg_product['total_quantity'] if most_product else None
+                },
+                "least_count": {
+                    "product_id": least_product['product_id'] if most_product else None,
+                    "product_name": least_product['product__name'] if most_product else "None",
+                    "count": least_product['total_quantity'] if most_product else None
                 }
             }
         })
