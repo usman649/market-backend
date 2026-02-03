@@ -2,7 +2,7 @@ from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 from datetime import datetime,date
 from django.contrib.postgres.search import TrigramSimilarity
-from django.db.models import Q, F, Sum, Count,FloatField
+from django.db.models import Q, F, Sum, Count,FloatField, Avg
 from django.db.models.functions import Cast
 from django.core.paginator import Paginator
 from drf_yasg import openapi
@@ -1703,3 +1703,102 @@ class BasicProductDeleteViewSet(ViewSet):
         product.delete()
 
         return Response("Product was deleted", status=status.HTTP_204_NO_CONTENT)
+
+
+class DashboardViewSet(ViewSet):
+    @swagger_auto_schema(
+        operation_summary='Dashboard',
+        operation_description='Dashboard',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                'category',
+                in_=openapi.IN_QUERY,
+                description='Category of the product',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='The year of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='The month of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+        ]
+    )
+    def dashboard_category_sales(self, request):
+        today = date.today()
+
+        category_id = request.query_params.get('category', None)
+        year = int(request.query_params.get('year', today.year))
+        month = int(request.query_params.get('month', today.month))
+
+        start_date = date(year, month, 1)
+        last_day_of_month = monthrange(year, month)[1]
+        end_date = date(year, month, last_day_of_month)
+
+        if category_id:
+            orders = Order.objects.filter(items__product__category_id=category_id,created_at__date__range=(start_date, end_date)).distinct()
+            items = OrderItem.objects.filter(order__in=orders, product__category_id=category_id)
+        else:
+            orders = Order.objects.filter(created_at__date__range=(start_date, end_date))
+            items = OrderItem.objects.filter(order__in=orders)
+
+        total_sales = items.aggregate(total=Sum(F('discount_price') * F('quantity')))['total'] or 0
+        original_price_sum = items.filter(order__in=orders).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
+        discount_sales = original_price_sum - total_sales
+        entry_price = items.filter(order__in=orders).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
+        products = list(
+            items
+            .filter(order__in=orders)
+            .values('product_id', 'product__name')
+            .annotate(total_quantity=Sum('quantity'))
+        )
+
+        most_product = max(products, key=lambda x: x['total_quantity'], default=None)
+        least_product = min(products, key=lambda x: x['total_quantity'], default=None)
+        if products:
+            avg_value = sum(p['total_quantity'] for p in products) / len(products)
+            avg_product = min(
+                products,
+                key=lambda x: abs(x['total_quantity'] - avg_value)
+            )
+        else:
+            avg_value = 0
+            avg_product = None
+
+        net_profit = total_sales - entry_price
+
+        return Response({
+            "category_id": category_id,
+            "start_date": start_date,
+            "end_date": end_date,
+            "total_sales": total_sales,
+            "discount_sales": discount_sales,
+            "net_profit": net_profit,
+            "orders_count": orders.count(),
+            "products": {
+                "most_count": {
+                    "product_id": most_product['product_id'] if most_product else None,
+                    "product_name": most_product['product__name'] if most_product else "None",
+                    "count": most_product['total_quantity'] if most_product else None
+                },
+                "avg_count": {
+                    "product_id": avg_product['product_id'] if most_product else None,
+                    "product_name": avg_product['product__name'] if most_product else "None",
+                    "count": avg_product['total_quantity'] if most_product else None
+                },
+                "least_count": {
+                    "product_id": least_product['product_id'] if most_product else None,
+                    "product_name": least_product['product__name'] if most_product else "None",
+                    "count": least_product['total_quantity'] if most_product else None
+                }
+            }
+        })
