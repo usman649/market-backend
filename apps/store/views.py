@@ -53,7 +53,7 @@ from .serializers import (
     PromoCodeRuleSerializer,
     CategoryStatisticsSerializer,
     CategoryDateSerializer,
-    CategoryCountSerializer
+    CategoryCountSerializer, DashboardResultSerializer
 
 )
 from .shipping.models import ShippingAddress
@@ -1739,44 +1739,87 @@ class DashboardViewSet(ViewSet):
         original_price_sum = items.filter(order__in=orders).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
         discount_sales = original_price_sum - total_sales
         entry_price = items.filter(order__in=orders).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
-        products = list(
-            items
-            .filter(order__in=orders)
-            .values('product_id', 'product__name')
-            .annotate(total_quantity=Sum('quantity'))
-        )
-
-        most_product = max(products, key=lambda x: x['total_quantity'], default=None)
-        least_product = min(products, key=lambda x: x['total_quantity'], default=None)
-        if products:
-            avg_value = sum(p['total_quantity'] for p in products) / len(products)
-            avg_product = min(
-                products,
-                key=lambda x: abs(x['total_quantity'] - avg_value)
-            )
-        else:
-            avg_value = 0
-            avg_product = None
-        if most_product and least_product and avg_product:
-            products = {
-                'most_product' : most_product,
-                'avg_product' : avg_product,
-                'least_product' : least_product
-            }
-        else:
-            products = {}
-
-
-
         net_profit = total_sales - entry_price
 
         return Response({
             "category_id": category_id,
-            "start_date": start_date,
-            "end_date": end_date,
             "total_sales": total_sales,
             "discount_sales": discount_sales,
             "net_profit": net_profit,
             "orders_count": orders.count(),
-            "products": products,
         })
+
+
+class DashboardCategoryDetailViewSet(ViewSet):
+    @swagger_auto_schema(
+        operation_summary='Detail view',
+        operation_description='Detail view',
+        tags=['Dashboard'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='The year of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='The month of the order',
+                type=openapi.TYPE_INTEGER,
+                required=False
+            ),
+        ]
+    )
+    def dashboard_category_detail(self, request):
+        today = date.today()
+        year = int(request.query_params.get('year', today.year))
+        month = int(request.query_params.get('month', today.month))
+
+        start_date = date(year, month, 1)
+        last_day_of_month = monthrange(year, month)[1]
+        end_date = date(year, month, last_day_of_month)
+
+        order_filter = Q(
+            products_categories__order_items__order__created_at__range=(start_date, end_date),
+            products_categories__order_items__deleted_at__isnull=True
+        )
+
+        categories = Category.objects.annotate(
+            count_product_val=Count('products_categories', distinct=True),
+            total_sum_val=Sum(
+                F('products_categories__order_items__price') * F('products_categories__order_items__quantity'),
+                filter=order_filter
+            ),
+            discount_sum_val=Sum(
+                (F('products_categories__order_items__price') - F(
+                    'products_categories__order_items__discount_price')) * F(
+                    'products_categories__order_items__quantity'),
+                filter=order_filter
+            ),
+            profit_val=Sum(
+                (F('products_categories__order_items__discount_price') - F('products_categories__entry_price')) * F(
+                    'products_categories__order_items__quantity'),
+                filter=order_filter
+            ),
+            orders_count_val=Count(
+                'products_categories__order_items__order',
+                filter=order_filter,
+                distinct=True
+            )
+        )
+
+        results = []
+        for category in categories:
+            category.count_product = category.count_product_val
+
+            results.append({
+                "category": category,
+                "total_sum": category.total_sum_val or 0,
+                "discount_sum": category.discount_sum_val or 0,
+                "profit": category.profit_val or 0,
+                "orders_count": category.orders_count_val or 0
+            })
+        serializer = DashboardResultSerializer(results, many=True, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
