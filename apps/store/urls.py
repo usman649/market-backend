@@ -10,10 +10,9 @@ router = routers.DefaultRouter()
 urlpatterns = [
     path('category/', CategoryViewSet.as_view({'get': 'get_all_categories', "post": "post"})),
     path('category/list/',CategoryViewSet.as_view({'get': 'get_categories_list'}),name='category-list'),
-    path("category/<int:pk>/", CategoryViewSet.as_view({'patch': 'patch', 'delete': 'delete'})),
+    path("category/<int:pk>/", CategoryViewSet.as_view({'patch': 'patch', 'delete': 'delete', 'get': 'get_category_count'})),
     path('category/<int:pk>/statistics/date/',CategoryViewSet.as_view({'get': 'get_statistics_date'}),name='category-statistics-date'),
     path('category/statistics/by_category/',CategoryViewSet.as_view({'get': 'get_statistics_by_category'}),name='statistics-by-category'),
-    path('category/<int:pk>/count/', CategoryViewSet.as_view({'get': 'get_category_count'}), name='get_category_count'),
     path('store/products/', ProductViewSet.as_view({'get': 'list'}), name='product-list'),
     path('store/products/discount/', ProductViewSet.as_view({'get': 'get_discount_product'})),
     path('store/products/popular/', ProductViewSet.as_view({'get': 'get_popular_products'})),
