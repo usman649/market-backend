@@ -65,6 +65,10 @@ urlpatterns = [
          name='get-promocode-usage'),
     path('store/promocode/<int:pk>/rules/', PromoCodeViewSet.as_view({'get': 'get_promo_code_rules'}),
          name='get-promocode-rules'),
+    path('store/promocode/usage-statistic/',PromoCodeViewSet.as_view({'get': 'get_promo_code_usage_statistic'}),
+         name='get-promocode-usage-statistic'),
+    path('store/promocode/<int:pk>/usage-statistic/', PromoCodeViewSet.as_view({'get': 'get_promo_code_usage_statistic_detail'}),
+         name='get-promocode-usage-statistic-detail'),
 
 
     path("store/products/create/", ProductCreateViewSet.as_view({"post": "create_product"}), name="create-product"),
