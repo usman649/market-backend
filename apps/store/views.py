@@ -298,7 +298,7 @@ class CategoryViewSet(viewsets.ViewSet):
     
     @swagger_auto_schema(
         responses={200: CategoryCountSerializer()},
-        tags=["Dashboard"],
+        tags=["Category"],
     )
     def get_category_count(self, request, pk):
         category = get_category_detailed(pk=pk)
