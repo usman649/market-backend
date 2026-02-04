@@ -94,7 +94,7 @@ class CategoryViewSet(viewsets.ViewSet):
             ),
         ],
         responses={200: CategorySerializer(many=True)},
-        tags=['Category']
+        tags=['Category'],
     )
     def get_all_categories(self, request):
         query = request.GET.get('q')
@@ -153,39 +153,6 @@ class CategoryViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
-
-    @swagger_auto_schema(
-        responses={200: CategorySerializer(many=True)},
-        tags=["Category"],
-        manual_parameters=[
-            openapi.Parameter(
-                name='page',
-                in_=openapi.IN_QUERY,
-                description="Category page",
-                type = openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name='size',
-                in_=openapi.IN_QUERY,
-                description="Category size",
-                type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name='search',
-                in_=openapi.IN_QUERY,
-                description="Category search",
-                type=openapi.TYPE_STRING,
-            )
-        ]
-
-    )
-    def get_categories_list(self, request):
-        page = request.query_params.get('page', 1)
-        size = request.query_params.get('size', 20)
-        search = request.query_params.get('search', None)
-        category_list = get_category_list(context={'request': request}, page=page, size=size, search=search)
-        return Response(category_list, status=status.HTTP_200_OK)
-
 
     @swagger_auto_schema(
         responses={200: CategoryDateSerializer(many=True)},
@@ -308,6 +275,7 @@ class CategoryViewSet(viewsets.ViewSet):
 
         result = CategoryCountSerializer(category, context={'request': request}).data
         return Response({'result': result}, status=status.HTTP_200_OK)
+    
 
 
 
