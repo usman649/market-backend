@@ -94,7 +94,7 @@ class CategoryViewSet(viewsets.ViewSet):
             ),
         ],
         responses={200: CategorySerializer(many=True)},
-        tags=['Category']
+        tags=['Category'],
     )
     def get_all_categories(self, request):
         query = request.GET.get('q')
@@ -153,39 +153,6 @@ class CategoryViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(data=serializer.data, status=status.HTTP_200_OK)
-
-    @swagger_auto_schema(
-        responses={200: CategorySerializer(many=True)},
-        tags=["Category"],
-        manual_parameters=[
-            openapi.Parameter(
-                name='page',
-                in_=openapi.IN_QUERY,
-                description="Category page",
-                type = openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name='size',
-                in_=openapi.IN_QUERY,
-                description="Category size",
-                type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name='search',
-                in_=openapi.IN_QUERY,
-                description="Category search",
-                type=openapi.TYPE_STRING,
-            )
-        ]
-
-    )
-    def get_categories_list(self, request):
-        page = request.query_params.get('page', 1)
-        size = request.query_params.get('size', 20)
-        search = request.query_params.get('search', None)
-        category_list = get_category_list(context={'request': request}, page=page, size=size, search=search)
-        return Response(category_list, status=status.HTTP_200_OK)
-
 
     @swagger_auto_schema(
         responses={200: CategoryDateSerializer(many=True)},
@@ -298,7 +265,7 @@ class CategoryViewSet(viewsets.ViewSet):
     
     @swagger_auto_schema(
         responses={200: CategoryCountSerializer()},
-        tags=["Dashboard"],
+        tags=["Category"],
     )
     def get_category_count(self, request, pk):
         category = get_category_detailed(pk=pk)
@@ -308,6 +275,7 @@ class CategoryViewSet(viewsets.ViewSet):
 
         result = CategoryCountSerializer(category, context={'request': request}).data
         return Response({'result': result}, status=status.HTTP_200_OK)
+    
 
 
 
@@ -802,14 +770,18 @@ class OrderViewSet(ViewSet):
                                          discount_price=product_ordering_error['discount_price'],
                                          quantity=product.get('quantity')))
             sale_price += product_ordering_error['sale_price']
-            total_price += product_ordering_error['total_price']
+            if promocode:
+                promo_code_and_prise = price_with_discount_promocode(promocode, product_ordering_error['total_price'])
+                total_price += promo_code_and_prise['response']
+            else:
+                total_price += product_ordering_error['total_price']
         OrderItem.objects.bulk_create(order_items)
         if promocode:
             if PromoCodeUsage.objects.filter(user=user, promocode__promocode=promocode).exists():
                 return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
             promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
             if promo_code_and_prise['ok']:
-                order.total_price = promo_code_and_prise['response']
+                order.total_price = total_price
                 order.promo_code = promo_code_and_prise['data']
                 order.sale_price = sale_price
                 order.sale_price_promo_code = total_price - promo_code_and_prise['response']

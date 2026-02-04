@@ -86,7 +86,7 @@ class CategoryCountSerializer(serializers.Serializer):
     name = serializers.CharField()
     icon = serializers.ImageField()
     image = serializers.ImageField()
-    count_products = serializers.IntegerField()
+    count_product = serializers.IntegerField()
     created_at = serializers.DateTimeField()
 
 
