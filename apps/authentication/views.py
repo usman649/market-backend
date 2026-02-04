@@ -249,6 +249,7 @@ class UserViewSet(ViewSet):
 
         ],
     )
+    @permission_classes([IsAuthenticated])
     def get_user_information(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 20)

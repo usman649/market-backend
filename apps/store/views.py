@@ -62,7 +62,8 @@ from .utils import price_with_discount_promocode, check_product_by_quantity, \
 from apps.payment.utils import send_telegram_message
 from django.conf import settings
 from django.shortcuts import get_object_or_404
-
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import permission_classes
 from django.db.models.functions import TruncDate
 import calendar
 from calendar import monthrange
@@ -173,6 +174,7 @@ class CategoryViewSet(viewsets.ViewSet):
             )
         ]
     )
+    @permission_classes([IsAuthenticated])
     def get_statistics_date(self, request, pk):
         year = int(request.query_params.get('year', 2026))
         month = int(request.query_params.get('month', 1))
@@ -231,6 +233,7 @@ class CategoryViewSet(viewsets.ViewSet):
             )
         ]
     )
+    @permission_classes([IsAuthenticated])
     def get_statistics_by_category(self, request):
         year = request.query_params.get('year', None)
         month = request.query_params.get('month', None)
@@ -267,6 +270,7 @@ class CategoryViewSet(viewsets.ViewSet):
         responses={200: CategoryCountSerializer()},
         tags=["Category"],
     )
+    @permission_classes([IsAuthenticated])
     def get_category_count(self, request, pk):
         category = get_category_detailed(pk=pk)
     
@@ -970,6 +974,7 @@ class OrderViewSet(ViewSet):
             ),
         ]
     )
+    @permission_classes([IsAuthenticated])
     def cards(self, request):
         time_filter = request.query_params.get("time")
 
@@ -1061,6 +1066,7 @@ class OrderViewSet(ViewSet):
         ],
         responses={200: OrdersTotalSerializer(many=True)}
     )
+    @permission_classes((IsAuthenticated))
     def dashboard_order_count(self, request):
         today = date.today()
 
@@ -1115,6 +1121,7 @@ class OrderViewSet(ViewSet):
         ],
         responses={200: OrdersTotalSerializer(many=True)}
     )
+    @permission_classes([IsAuthenticated])
     def dashboard_order_total_price(self, request):
         today = date.today()
 
@@ -1225,6 +1232,7 @@ class OrderViewSet(ViewSet):
         ],
 
     )
+    @permission_classes([IsAuthenticated])
     def get_user_order(self, request, pk=None):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 20)
@@ -1273,6 +1281,7 @@ class OrderViewSet(ViewSet):
         ],
 
     )
+    @permission_classes([IsAuthenticated])
     def get_user_order_statistic(self, request, pk=None):
         order_status = request.query_params.get('order_status')
         start_date = request.query_params.get('start_date')
@@ -1377,6 +1386,7 @@ class OrderViewSet(ViewSet):
         responses={200: UserLastOrderSerializer(many=True)},
         tags=['Dashboard'],
     )
+    @permission_classes([IsAuthenticated])
     def get_user_last_order(self, request):
         last_orders = Order.objects.select_related('user').order_by('-created_at')[:10]
         serializer = UserLastOrderSerializer(last_orders, many=True)
@@ -1717,6 +1727,7 @@ class DashboardViewSet(ViewSet):
             ),
         ]
     )
+    @permission_classes((IsAuthenticated))
     def dashboard_category_sales(self, request):
         today = date.today()
 
@@ -1772,6 +1783,7 @@ class DashboardCategoryDetailViewSet(ViewSet):
             ),
         ]
     )
+    @permission_classes((IsAuthenticated))
     def dashboard_category_detail(self, request):
         today = date.today()
         year = int(request.query_params.get('year', today.year))
