@@ -3,8 +3,7 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from rest_framework.decorators import permission_classes
-from rest_framework.permissions import  IsAuthenticated
+
 from .models import FAQ, AboutUs, Banner, Partner, DeleteButton
 from .serializers import FAQSerializer, AboutUsSerializer, BannerSerializer, PartnerSerializer, DeleteButtonSerializer
 from ..store.models import Product, Order
@@ -121,7 +120,6 @@ class VisitorViewSet(ViewSet):
             ),
         ]
     )
-    @permission_classes([IsAuthenticated])
     def get_active_users(self, request):
         year = request.query_params.get('year')
         month = request.query_params.get('month')
@@ -177,7 +175,6 @@ class VisitorViewSet(ViewSet):
             ),
         ]
     )
-    @permission_classes([IsAuthenticated])
     def get_users_came_from(self, request):
         year = request.query_params.get('year')
         month = request.query_params.get('month')
