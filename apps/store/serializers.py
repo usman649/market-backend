@@ -86,7 +86,7 @@ class CategoryCountSerializer(serializers.Serializer):
     name = serializers.CharField()
     icon = serializers.ImageField()
     image = serializers.ImageField()
-    count_product = serializers.IntegerField()
+    count_products = serializers.IntegerField()
     created_at = serializers.DateTimeField()
 
 
@@ -554,19 +554,6 @@ class UserLastOrderSerializer(serializers.ModelSerializer):
             'courier_time'
         )
 
-class CategoryDashboardSerializer(serializers.ModelSerializer):
-    count_product = serializers.IntegerField(read_only=True)
-
-    class Meta:
-        model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product', 'created_at']
-
-class DashboardResultSerializer(serializers.Serializer):
-    category = CategoryDashboardSerializer()
-    total_sum = serializers.FloatField()
-    discount_sum = serializers.FloatField()
-    profit = serializers.FloatField()
-    orders_count = serializers.IntegerField()
 
 # ---------------------------------------- Custom serializers-----------------------------------------------------------
 class ProductFilterSerializer(serializers.Serializer):
