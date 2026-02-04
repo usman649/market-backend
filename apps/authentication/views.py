@@ -6,7 +6,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.decorators import permission_classes
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.exceptions import TokenError
@@ -249,7 +249,6 @@ class UserViewSet(ViewSet):
 
         ],
     )
-    @permission_classes([IsAuthenticated])
     def get_user_information(self, request):
         page = request.query_params.get('page', 1)
         size = request.query_params.get('size', 20)
@@ -264,7 +263,6 @@ class UserViewSet(ViewSet):
         responses={200: UserGetSerializer()},
         tags=['Dashboard']
     )
-    @permission_classes([IsAuthenticated])
     def get_user_detail(self, request, pk=None):
         user = User.objects.filter(id=pk).first()
         if not user:

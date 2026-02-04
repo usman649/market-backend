@@ -40,7 +40,7 @@ def get_category_detailed(pk):
         Category.objects
         .filter(id=pk)
         .annotate(
-            count_product=Count(
+            count_products=Count(
                 "products_categories__id",
             )
         )
