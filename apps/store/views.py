@@ -1739,46 +1739,14 @@ class DashboardViewSet(ViewSet):
         original_price_sum = items.filter(order__in=orders).aggregate(total=Sum(F('price') * F('quantity')))['total'] or 0
         discount_sales = original_price_sum - total_sales
         entry_price = items.filter(order__in=orders).aggregate(total=Sum(F('product__entry_price') * F('quantity')))['total'] or 0
-        products = list(
-            items
-            .filter(order__in=orders)
-            .values('product_id', 'product__name')
-            .annotate(total_quantity=Sum('quantity'))
-        )
-
-        most_product = max(products, key=lambda x: x['total_quantity'], default=None)
-        least_product = min(products, key=lambda x: x['total_quantity'], default=None)
-        if products:
-            avg_value = sum(p['total_quantity'] for p in products) / len(products)
-            avg_product = min(
-                products,
-                key=lambda x: abs(x['total_quantity'] - avg_value)
-            )
-        else:
-            avg_value = 0
-            avg_product = None
-        if most_product and least_product and avg_product:
-            products = {
-                'most_product' : most_product,
-                'avg_product' : avg_product,
-                'least_product' : least_product
-            }
-        else:
-            products = {}
-
-
-
         net_profit = total_sales - entry_price
 
         return Response({
             "category_id": category_id,
-            "start_date": start_date,
-            "end_date": end_date,
             "total_sales": total_sales,
             "discount_sales": discount_sales,
             "net_profit": net_profit,
             "orders_count": orders.count(),
-            "products": products,
         })
 
 
