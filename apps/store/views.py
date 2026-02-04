@@ -807,14 +807,18 @@ class OrderViewSet(ViewSet):
                                          discount_price=product_ordering_error['discount_price'],
                                          quantity=product.get('quantity')))
             sale_price += product_ordering_error['sale_price']
-            total_price += product_ordering_error['total_price']
+            if promocode:
+                promo_code_and_prise = price_with_discount_promocode(promocode, product_ordering_error['total_price'])
+                total_price += promo_code_and_prise['response']
+            else:
+                total_price += product_ordering_error['total_price']
         OrderItem.objects.bulk_create(order_items)
         if promocode:
             if PromoCodeUsage.objects.filter(user=user, promocode__promocode=promocode).exists():
                 return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
             promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
             if promo_code_and_prise['ok']:
-                order.total_price = promo_code_and_prise['response']
+                order.total_price = total_price
                 order.promo_code = promo_code_and_prise['data']
                 order.sale_price = sale_price
                 order.sale_price_promo_code = total_price - promo_code_and_prise['response']
