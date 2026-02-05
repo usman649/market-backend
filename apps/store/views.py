@@ -1781,6 +1781,12 @@ class DashboardCategoryDetailViewSet(ViewSet):
                 type=openapi.TYPE_INTEGER,
                 required=False
             ),
+            openapi.Parameter(
+                name='size',
+                in_=openapi.IN_QUERY,
+                description="Query string",
+                type=openapi.TYPE_INTEGER
+            ),
         ]
     )
     @permission_classes((IsAuthenticated))
@@ -1788,6 +1794,9 @@ class DashboardCategoryDetailViewSet(ViewSet):
         today = date.today()
         year = int(request.query_params.get('year', today.year))
         month = int(request.query_params.get('month', today.month))
+        size = request.query_params.get('size', None)
+        size = int(size) if size and size.isdigit() and int(size) > 0 else None
+
 
         start_date = date(year, month, 1)
         last_day_of_month = monthrange(year, month)[1]
@@ -1820,7 +1829,7 @@ class DashboardCategoryDetailViewSet(ViewSet):
                 filter=order_filter,
                 distinct=True
             )
-        )
+        ).order_by('-total_sum_val')[:size]
 
         results = []
         for category in categories:
