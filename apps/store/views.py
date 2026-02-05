@@ -1,7 +1,7 @@
 from datetime import datetime,date
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q, F, Sum, Count,FloatField
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast,ExtractDay
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
@@ -1589,6 +1589,110 @@ class PromoCodeViewSet(ViewSet):
         size = request.query_params.get('size', 20)
         promocode_list = get_promo_code_rule_list(context={'request': request}, page=page, size=size, pk=pk)
         return Response(promocode_list, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        tags=['PromoCode'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='Year',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='Month (1-12)',
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+    )
+    def get_promo_code_usage_statistic(self,request):
+        year = int(request.query_params.get('year',2026))
+        month = int(request.query_params.get('month', 1))
+
+        if not year and not month:
+            return Response({'error': 'year and month required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        _, day_number = calendar.monthrange(year, month)
+        promocode = ( PromoCodeUsage.objects.filter(
+            created_at__year=year,
+            created_at__month=month,
+        )
+        .annotate(
+            day=ExtractDay('created_at')
+        )
+        .values("day")
+        .annotate(
+            total_discount=Sum('total'),
+            total_count=Count('id')
+
+        )
+        )
+        data = {item['day']:item for item in promocode}
+        return Response([
+            {
+                "date": f"{year}-{month:02d}-{day:02d}",
+                "total_discount": data.get(day, {}).get('total_discount') or 0,
+                "total_count": data.get(day, {}).get('total_count') or 0
+            }
+            for day in range(1, day_number + 1)
+        ])
+
+
+    @swagger_auto_schema(
+        tags=['PromoCode'],
+        manual_parameters=[
+            openapi.Parameter(
+                name='year',
+                in_=openapi.IN_QUERY,
+                description='Year',
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name='month',
+                in_=openapi.IN_QUERY,
+                description='Month (1-12)',
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+    )
+    def get_promo_code_usage_statistic_detail(self,request,pk=None):
+        year = int(request.query_params.get('year',2026))
+        month = int(request.query_params.get('month', 1))
+
+        if not year and not month:
+            return Response({'error': 'year and month required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        _, day_number = calendar.monthrange(year, month)
+        promocode = ( PromoCodeUsage.objects.filter(
+            promocode_id= pk,
+            created_at__year=year,
+            created_at__month=month,
+        )
+        .annotate(
+            day=ExtractDay('created_at')
+        )
+        .values("day")
+        .annotate(
+            total_discount=Sum('total'),
+            total_count=Count('id')
+
+        )
+        )
+        data = {item['day']:item for item in promocode}
+        return Response([
+            {
+                "date": f"{year}-{month:02d}-{day:02d}",
+                "total_discount": data.get(day, {}).get('total_discount') or 0,
+                "total_count": data.get(day, {}).get('total_count') or 0
+            }
+            for day in range(1, day_number + 1)
+        ])
+
+
+
 
 
 class ProductCreateViewSet(ViewSet):
