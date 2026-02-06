@@ -774,26 +774,28 @@ class OrderViewSet(ViewSet):
                                          discount_price=product_ordering_error['discount_price'],
                                          quantity=product.get('quantity')))
             sale_price += product_ordering_error['sale_price']
-            if promocode:
-                promo_code_and_prise = price_with_discount_promocode(promocode, product_ordering_error['total_price'])
-                total_price += promo_code_and_prise['response']
-            else:
-                total_price += product_ordering_error['total_price']
+            total_price += product_ordering_error['total_price']
         OrderItem.objects.bulk_create(order_items)
         if promocode:
             if PromoCodeUsage.objects.filter(user=user, promocode__promocode=promocode).exists():
-                return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False}, status=status.HTTP_400_BAD_REQUEST)
-            promo_code_and_prise = price_with_discount_promocode(promocode, total_price)
+                return Response({'result': '', 'error': 'Promo code already redeemed.', 'ok': False},
+                                status=status.HTTP_400_BAD_REQUEST)
+            promo_code_and_prise = price_with_discount_promocode(promocode, serializer_data.validated_data['products'], total_price)
             if promo_code_and_prise['ok']:
-                order.total_price = total_price
+                old_total = total_price
+
+                new_total = promo_code_and_prise['response']
+                order.total_price = new_total
                 order.promo_code = promo_code_and_prise['data']
                 order.sale_price = sale_price
-                order.sale_price_promo_code = total_price - promo_code_and_prise['response']
+                order.sale_price_promo_code = old_total - new_total
+
                 order.save(update_fields=['total_price', 'sale_price', 'promo_code', 'sale_price_promo_code'])
                 promo = PromoCode.objects.filter(promocode=promocode).first()
-                promo.current_quantity += 1
                 if promo.current_quantity >= promo.max_quantity:
                     promo.active = False
+                    return Response({'result': '', 'error': 'The usage limit for this promo code has been reached',})
+                promo.current_quantity += 1
                 promo.save()
 
 
@@ -1908,7 +1910,6 @@ class DashboardCategoryDetailViewSet(ViewSet):
 
         order_filter = Q(
             products_categories__order_items__order__created_at__range=(start_date, end_date),
-            products_categories__order_items__deleted_at__isnull=True
         )
 
         categories = Category.objects.annotate(
