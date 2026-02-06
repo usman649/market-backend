@@ -33,17 +33,18 @@ def price_with_discount_promocode(promocode, products_data, price=0):
 
         for item in products_data:
             product_val = item.get('product')
-            p_id = product_val if isinstance(product_val, int) else getattr(product_val, 'id', None)
+            p_id = getattr(product_val, 'id', product_val)
+
             p_obj = Product.objects.filter(id=p_id).first()
             if p_obj.discount_price == 0:
-                item_price = p_obj.price if isinstance(p_obj, Product) else 0
+                item_price = p_obj.price
             else:
-                item_price = p_obj.discount_price if isinstance(p_obj, Product) else 0
+                item_price = p_obj.discount_price
+
             quantity = item.get('quantity', 1)
             total_item_price = item_price * quantity
 
-            p_category_id = p_obj.category_id if p_obj else None
-
+            p_category_id = p_obj.category_id
             if (p_id in rule_product_ids) or (p_category_id in rule_category_ids):
                 is_any_product_valid = True
                 applicable_discount_amount += (total_item_price * promo_code.discount) / 100
