@@ -34,7 +34,11 @@ def get_all_orders_service(
     size=20,
     user_id=None,
     start_date=None,
-    end_date=None
+    end_date=None,
+    order_status=None,
+    type=None,
+    search=None,
+
 ):
     queryset = Order.objects.select_related(
         'user'
@@ -47,6 +51,13 @@ def get_all_orders_service(
         queryset = queryset.filter(
             created_at__date__range=[start_date, end_date]
         )
+    if order_status:
+        queryset = queryset.filter(status=order_status)
+    if type:
+        queryset = queryset.filter(type=type)
+    if search:
+        queryset = queryset.filter(id__icontains=search)
+
     elif start_date:
         queryset = queryset.filter(created_at__date__gte=start_date)
     elif end_date:

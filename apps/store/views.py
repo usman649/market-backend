@@ -1362,6 +1362,26 @@ class OrderViewSet(ViewSet):
                 type=openapi.TYPE_STRING,
                 format='date'
             ),
+            openapi.Parameter(
+                name='order_status',
+                in_=openapi.IN_QUERY,
+                description='Order status',
+                type=openapi.TYPE_INTEGER,
+                enum=[0, 1, 2, 3, 4, 5, 6, 7],
+            ),
+            openapi.Parameter(
+                name='type',
+                in_=openapi.IN_QUERY,
+                description='Order type',
+                type=openapi.TYPE_STRING,
+                enum = ["D","T"]
+            ),
+            openapi.Parameter(
+                name='search',
+                in_=openapi.IN_QUERY,
+                description='Order ID',
+                type=openapi.TYPE_INTEGER,
+            )
         ],
     )
     def get_all_orders(self, request):
@@ -1370,6 +1390,11 @@ class OrderViewSet(ViewSet):
         user_id = request.query_params.get('user')
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
+        order_status = int(request.query_params.get('order_status', 0))
+        type = request.query_params.get('type','D')
+        search = int(request.query_params.get('search',0))
+
+
 
         orders = get_all_orders_service(
             request=request,
@@ -1377,7 +1402,10 @@ class OrderViewSet(ViewSet):
             size=size,
             user_id=user_id,
             start_date=start_date,
-            end_date=end_date
+            end_date=end_date,
+            order_status=order_status,
+            type=type,
+            search=search,
         )
 
         return Response(orders, status=status.HTTP_200_OK)
