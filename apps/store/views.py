@@ -1949,3 +1949,4 @@ class DashboardCategoryDetailViewSet(ViewSet):
             })
         serializer = DashboardResultSerializer(results, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
