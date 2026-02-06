@@ -9,21 +9,20 @@ from ..abstract.DeletedAtFilter_admins import CustomModelAdmin
 
 # @admin.register(Store)
 # class StoreAdmin(CustomModelAdmin):
-#     list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count', 'deleted_at')
+#     list_display = ('id', 'legal_name', 'brand_name', 'customers_count', 'rating', 'view_count')
 #     list_display_links = ('id', 'legal_name', 'brand_name')
 #     list_filter = ('around_the_clock', 'rating')
 #     search_fields = ('id', 'legal_name', 'brand_name')
 
 
 class ProductImageAdmin(admin.TabularInline):
-    exclude = ('deleted_at',)
     model = ProductImage
     extra = 1
 
 
 @admin.register(BasicProduct)
 class BasicProductAdmin(CustomModelAdmin):
-    list_display = ('id', 'name', 'category', 'is_verified', 'deleted_at')
+    list_display = ('id', 'name', 'category', 'is_verified')
     list_display_links = ('id', 'name')
     list_filter = ('category', 'is_verified')
     search_fields = ('name', 'id')
@@ -51,7 +50,6 @@ class ProductAdminForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = '__all__'
-
     def clean_product(self):
         product = self.cleaned_data.get('product')
         if not getattr(product, 'is_verified', False):
@@ -63,10 +61,10 @@ class ProductAdmin(CustomModelAdmin):
     form = ProductAdminForm
     list_display = (
         'id', 'name', 'category', 'price', 'discount_price', 'available', 'rating', 'view_count', 'is_active',
-        "deleted_at")
+    )
     exclude = (
         'name', 'name_uz', 'name_ru', 'description', 'description_uz', 'description_ru', 'category', 'amount_type',
-        'amount_type_uz', 'amount_type_ru', "deleted_at")
+        'amount_type_uz', 'amount_type_ru')
     list_display_links = ('id', 'name')
     search_fields = ('id', 'name')
     list_filter = ('category', 'is_active')
@@ -94,14 +92,13 @@ class ProductAdmin(CustomModelAdmin):
 
 
 class OrderItemAdmin(admin.TabularInline):
-    exclude = ('deleted_at',)
     model = OrderItem
     extra = 1
 
 
 @admin.register(Order)
 class OrderAdmin(CustomModelAdmin):
-    list_display = ('id', 'full_name', 'phone_number', 'type', 'total_price', 'status', "deleted_at")
+    list_display = ('id', 'full_name', 'phone_number', 'type', 'total_price', 'status')
     list_display_links = ('id', 'full_name', 'phone_number')
     list_filter = ('type',)
     search_fields = ('id', 'full_name', 'phone_number')
@@ -110,21 +107,21 @@ class OrderAdmin(CustomModelAdmin):
 
 @admin.register(OrderItem)
 class OrderItemAdmin(CustomModelAdmin):
-    list_display = ('id', 'order', 'product', 'quantity', "deleted_at")
+    list_display = ('id', 'order', 'product', 'quantity')
     list_display_links = ('id', 'order', 'product')
     search_fields = ('id', 'order__type', 'product__name')
 
 
 @admin.register(Category)
 class CategoryAdmin(CustomModelAdmin):
-    list_display = ('id', 'name', "deleted_at")
+    list_display = ('id', 'name')
     list_display_links = ('id', 'name')
     search_fields = ('id', 'name')
 
 
 @admin.register(PromoCode)
 class PromoCode(CustomModelAdmin):
-    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active', 'deleted_at')
+    list_display = ('id', 'promocode', 'discount', 'start_date', 'end_date', 'active')
     list_display_links = ('id', 'promocode',)
     search_fields = ('id', 'promocode')
     list_filter = ('active', 'start_date', 'end_date')
@@ -133,12 +130,12 @@ class PromoCode(CustomModelAdmin):
 class ProductCommentAnswerAdmin(admin.TabularInline):
     model = ProductCommentAnswer
     extra = 1
-    exclude = ('name', 'deleted_at')
+    exclude = ('name', )
 
 
 @admin.register(ProductComment)
 class ProductComment(CustomModelAdmin):
-    list_display = ('id', 'product', 'name', 'comment', 'rating', "deleted_at")
+    list_display = ('id', 'product', 'name', 'comment', 'rating')
     list_display_links = ('id', 'product', 'name')
     list_filter = ('rating',)
     search_fields = ('id', 'name', 'comment')
@@ -147,7 +144,7 @@ class ProductComment(CustomModelAdmin):
 
 @admin.register(CommentImage)
 class ProductComment(CustomModelAdmin):
-    list_display = ('id', 'comment', 'deleted_at')
+    list_display = ('id', 'comment')
     list_display_links = ('id', 'comment')
     search_fields = ('id', 'comment__name', 'comment__comment')
     list_filter = ('comment__is_active',)

@@ -15,16 +15,52 @@ def generate_promo_code(length=10):
     return promo_code
 
 
-def price_with_discount_promocode(promocode, price=0):
-    from .models import PromoCode
+def price_with_discount_promocode(promocode, products_data, price=0):
+    from .models import PromoCode, PromoCodeRule, Product
     promo_code = PromoCode.objects.filter(promocode=promocode, active=True).first()
-    if promo_code is None:
+    if not promo_code:
         return {'response': f"Invalid {promocode} promo code", 'ok': False}
     elif not promo_code.active or not (promo_code.start_date <= datetime.datetime.now().date() <= promo_code.end_date):
         return {'response': f"Invalid {promocode} promo code", 'ok': False}
-    else:
-        return {'response': price - price * promo_code.discount / 100, 'ok': True, 'data': promo_code}
+    rules = PromoCodeRule.objects.filter(promocode=promo_code)
 
+    if rules.exists():
+        rule_product_ids = set(rules.values_list('product_id', flat=True))
+        rule_category_ids = set(rules.values_list('category_id', flat=True))
+
+        applicable_discount_amount = 0
+        is_any_product_valid = False
+
+        for item in products_data:
+            product_val = item.get('product')
+            p_id = product_val if isinstance(product_val, int) else getattr(product_val, 'id', None)
+            p_obj = Product.objects.filter(id=p_id).first()
+            if p_obj.discount_price == 0:
+                item_price = p_obj.price if isinstance(p_obj, Product) else 0
+            else:
+                item_price = p_obj.discount_price if isinstance(p_obj, Product) else 0
+            quantity = item.get('quantity', 1)
+            total_item_price = item_price * quantity
+
+            p_category_id = p_obj.category_id if p_obj else None
+
+            if (p_id in rule_product_ids) or (p_category_id in rule_category_ids):
+                is_any_product_valid = True
+                applicable_discount_amount += (total_item_price * promo_code.discount) / 100
+
+        if not is_any_product_valid:
+            return {'response': "Promo code not applicable to these products", 'ok': False}
+
+        final_price = max(0, price - applicable_discount_amount)
+    else:
+        final_price = max(0, price - (price * promo_code.discount / 100))
+
+
+    return {
+        'response': final_price,
+        'ok': True,
+        'data': promo_code
+    }
 
 def haversine(lat1, lon1, lat2, lon2):
     R = 6371.0  # Yer radiusi (kilometrlar)

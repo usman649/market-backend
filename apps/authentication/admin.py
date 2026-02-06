@@ -26,7 +26,7 @@ class UserAdminForm(forms.ModelForm):
 
 @admin.register(User)
 class UserAdmin(CustomModelAdmin):
-    list_display = ['id', 'phone_number', 'full_name', 'gender', 'is_active', 'is_verified', 'deleted_at']
+    list_display = ['id', 'phone_number', 'full_name', 'gender', 'is_active', 'is_verified']
     list_display_links = ['id', 'phone_number']
     list_filter = ['is_active', 'is_verified', 'gender',]
     search_fields = ('id', 'phone_number', 'full_name',)
@@ -35,6 +35,6 @@ class UserAdmin(CustomModelAdmin):
 
 @admin.register(OTP)
 class OtpAdmin(CustomModelAdmin):
-    list_display = ['id', 'user', 'otp_key', 'otp_code', 'deleted_at']
+    list_display = ['id', 'user', 'otp_key', 'otp_code']
     list_display_links = ['id', 'user', 'otp_key', ]
     list_filter = ['reset']
