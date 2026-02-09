@@ -34,7 +34,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'icon', 'image', 'count_product','created_at','discount_price','total_sum']
+        fields = ['id', 'name', 'name_ru', 'name_uz', 'icon', 'image', 'count_product','created_at','discount_price','total_sum', 'is_popular']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
