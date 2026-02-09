@@ -1390,9 +1390,9 @@ class OrderViewSet(ViewSet):
         user_id = request.query_params.get('user')
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
-        order_status = int(request.query_params.get('order_status', 0))
+        order_status = request.query_params.get('order_status')
         type = request.query_params.get('type')
-        search = int(request.query_params.get('search',0))
+        search = request.query_params.get('search')
 
 
 
