@@ -40,7 +40,8 @@ def get_all_orders_service(
     search=None,
 
 ):
-    queryset = Order.objects.select_related(
+    orders_query = Order.objects.all()
+    queryset = orders_query.select_related(
         'user'
     ).order_by('-created_at')
 
