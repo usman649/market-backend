@@ -1380,7 +1380,7 @@ class OrderViewSet(ViewSet):
                 name='search',
                 in_=openapi.IN_QUERY,
                 description='Order ID',
-                type=openapi.TYPE_INTEGER,
+                type=openapi.TYPE_STRING,
             )
         ],
     )
