@@ -52,6 +52,7 @@ def get_all_orders_service(
         queryset = queryset.filter(
             created_at__date__range=[start_date, end_date]
         )
+
     if order_status:
         queryset = queryset.filter(status=order_status)
     if type:
