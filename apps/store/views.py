@@ -1391,7 +1391,7 @@ class OrderViewSet(ViewSet):
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         order_status = int(request.query_params.get('order_status', 0))
-        type = request.query_params.get('type','D')
+        type = request.query_params.get('type')
         search = int(request.query_params.get('search',0))
 
 
